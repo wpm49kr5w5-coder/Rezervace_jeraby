@@ -4,7 +4,7 @@ const MESSAGES: Record<string, string> = {
   SLOT_BLOCKED: "Vybraný termín je blokován (servis nebo nedostupnost jeřábu).",
   OUTSIDE_OPERATING_HOURS: "Rezervace musí být v rámci provozní doby.",
   INVALID_TIME: "Neplatný časový rozsah. Rezervujte celé hodiny, čas do musí být po čase od.",
-  DATE_IN_PAST: "Termín v minulosti nebo již probíhající hodinu nelze rezervovat.",
+  DATE_IN_PAST: "Rezervovat lze nejdříve na zítřek – minimálně 1 den předem.",
   DATE_TOO_FAR: "Tak daleko dopředu zatím nelze rezervovat.",
   CRANE_NOT_FOUND: "Vybraný jeřáb není dostupný.",
   COMPANY_NOT_FOUND: "Vybraná firma neexistuje.",

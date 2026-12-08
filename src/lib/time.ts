@@ -135,9 +135,22 @@ export function hoursRange(open: number, close: number): number[] {
 
 export type CellKind = "free" | "pending" | "approved" | "blocked" | "past";
 
-/** Je hodinový slot (date, hour) již v minulosti / právě probíhá? */
+/** Minimální předstih veřejné rezervace ve dnech (rezervovat lze nejdříve na zítřek). */
+export const MIN_DAYS_AHEAD = 1;
+
+/** Nejbližší den, na který lze veřejně rezervovat. */
+export function firstBookableDate(today: string): string {
+  return addDays(today, MIN_DAYS_AHEAD);
+}
+
+/**
+ * Nelze slot (date, hour) veřejně rezervovat kvůli času? Minulost, dnešek
+ * i probíhající hodina – rezervovat lze nejdříve 1 den předem.
+ * (Parametr hour je zachován kvůli administraci, která předává fiktivní "now".)
+ */
 export function isPastSlot(date: string, hour: number, now: { date: string; hour: number }): boolean {
-  return date < now.date || (date === now.date && hour <= now.hour);
+  if (now.date === "0000-00-00") return false;
+  return date < firstBookableDate(now.date) || (date === now.date && hour <= now.hour);
 }
 
 /** Stav každé hodiny jednoho jeřábu v jednom dni. Priorita: blokace > schváleno > čeká. */

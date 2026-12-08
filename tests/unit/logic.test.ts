@@ -162,3 +162,18 @@ describe("Podepsaný token formuláře", () => {
     expect(mod.verifyFormToken(`${now - 10_000}.podpis`, now)).toBe("invalid");
   });
 });
+
+describe("minimální předstih 1 den", () => {
+  const now = { date: "2026-12-08", hour: 9 };
+  it("dnešek ani minulost nelze rezervovat, zítřek ano", async () => {
+    const { isPastSlot, firstBookableDate, isRangeFree } = await import("@/lib/time");
+    expect(firstBookableDate("2026-12-08")).toBe("2026-12-09");
+    expect(isPastSlot("2026-12-08", 20, now)).toBe(true);
+    expect(isPastSlot("2026-12-07", 10, now)).toBe(true);
+    expect(isPastSlot("2026-12-09", 6, now)).toBe(false);
+    expect(isRangeFree([], 1, "2026-12-08", 18, 20, now)).toBe(false);
+    expect(isRangeFree([], 1, "2026-12-09", 6, 8, now)).toBe(true);
+    // administrace (fiktivní "now") omezena není
+    expect(isPastSlot("2026-12-08", 7, { date: "0000-00-00", hour: 0 })).toBe(false);
+  });
+});

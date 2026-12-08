@@ -3,6 +3,7 @@ import { dbErrorCode, dbErrorMessage } from "@/lib/errors";
 import { sendReservationEmail } from "@/lib/email/send";
 import { clientIp, rateLimit, verifyFormToken } from "@/lib/request";
 import { createServiceClient } from "@/lib/supabase/admin";
+import { firstBookableDate, pragueNow } from "@/lib/time";
 import { fieldErrors, publicReservationSchema } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
@@ -59,6 +60,14 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(
       { error: "Odeslali jste příliš mnoho žádostí. Zkuste to prosím později nebo nás kontaktujte telefonicky." },
       { status: 429 },
+    );
+  }
+
+  // Rezervovat lze nejdříve na zítřek (minimálně 1 den předem)
+  if (v.date < firstBookableDate(pragueNow().date)) {
+    return NextResponse.json(
+      { error: "Rezervovat lze nejdříve na zítřek – minimálně 1 den předem.", fields: { date: "Vyberte nejdříve zítřejší den." } },
+      { status: 422 },
     );
   }
 

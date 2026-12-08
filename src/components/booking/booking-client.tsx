@@ -8,7 +8,7 @@ import { ReservationCalendar, type SlotSelection } from "@/components/calendar/r
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input, Select, Textarea } from "@/components/ui/input";
-import { addDays, formatDate, formatDateLong, hourLabel, hoursRange, isRangeFree, pragueNow, rangeLabel } from "@/lib/time";
+import { addDays, firstBookableDate, formatDate, formatDateLong, hourLabel, hoursRange, isRangeFree, pragueNow, rangeLabel } from "@/lib/time";
 import type { CalendarItem, Crane } from "@/lib/types";
 import { CompanyPicker, type CompanyValue } from "./company-picker";
 
@@ -36,11 +36,12 @@ export function BookingClient({ cranes, openHour, closeHour, maxDaysAhead, formT
   const [submitting, setSubmitting] = useState(false);
   const [idempotencyKey] = useState(() => crypto.randomUUID());
   const today = pragueNow().date;
+  const firstDay = firstBookableDate(today);
 
   // ruční výběr ve formuláři bez kliknutí do kalendáře
   const [draft, setDraft] = useState<SlotSelection>({
     crane_id: initialCraneId ?? cranes[0]?.id ?? 1,
-    date: today,
+    date: firstDay,
     start_hour: openHour,
     end_hour: openHour + 1,
   });
@@ -171,7 +172,7 @@ export function BookingClient({ cranes, openHour, closeHour, maxDaysAhead, formT
               <Input
                 id="date"
                 type="date"
-                min={today}
+                min={firstDay}
                 max={addDays(today, maxDaysAhead)}
                 value={sel.date}
                 onChange={(e) => e.target.value && updateSel({ date: e.target.value })}
