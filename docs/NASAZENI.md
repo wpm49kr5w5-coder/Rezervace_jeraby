@@ -16,7 +16,7 @@ registrace). Pro produkci navíc:
 2. Do DNS domény přidejte záznamy, které Resend zobrazí (SPF/MX pro `send`, DKIM `resend._domainkey`,
    doporučeně i DMARC). Počkejte na stav **Verified**.
 3. **API Keys → Create API Key** s oprávněním *Sending access* (omezit na doménu).
-4. Nastavte `RESEND_API_KEY` a `EMAIL_FROM="Rezervace jeřábů <rezervace@vase-domena.cz>"`.
+4. E-maily: buď Gmail – nastavte `GMAIL_USER` (adresa Gmailu) a `GMAIL_APP_PASSWORD` (heslo aplikace z https://myaccount.google.com/apppasswords, vyžaduje zapnuté dvoufázové ověření; limit cca 500 e-mailů denně), nebo Resend – nastavte `RESEND_API_KEY` a `EMAIL_FROM="Rezervace jeřábů <rezervace@vase-domena.cz>"`.
 5. V administraci → **Nastavení** vyplňte *E-mail administrátora* (kam chodí upozornění na nové rezervace).
 
 Bez ověřené domény Resend dovolí posílat jen na vlastní e-mail účtu – pro test v pořádku, pro provoz ne.

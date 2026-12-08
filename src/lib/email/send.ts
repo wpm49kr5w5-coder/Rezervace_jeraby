@@ -4,6 +4,7 @@ import { publicEnv } from "@/lib/env";
 import { serverEnv } from "@/lib/server-env";
 import { createServiceClient } from "@/lib/supabase/admin";
 import { timeToHour } from "@/lib/time";
+import nodemailer, { type Transporter } from "nodemailer";
 import { renderEmail, type EmailReservationData } from "./templates";
 
 const RESEND_URL = "https://api.resend.com/emails";
@@ -14,15 +15,52 @@ export interface SendResult {
   error?: string;
 }
 
-async function sendViaResend(opts: {
+type MailOpts = {
   to: string[];
   subject: string;
   html: string;
   text: string;
   replyTo?: string;
   idempotencyKey: string;
-}): Promise<{ id?: string; error?: string }> {
-  if (!serverEnv.resendApiKey) return { error: "RESEND_API_KEY není nastaven – e-mail nebyl odeslán." };
+};
+
+let gmailTransport: Transporter | null = null;
+
+/** Odeslání přes Gmail SMTP (heslo aplikace). Použije se, je-li nastaven GMAIL_USER. */
+async function sendViaGmail(opts: MailOpts): Promise<{ id?: string; error?: string }> {
+  if (!serverEnv.gmailAppPassword) return { error: "GMAIL_APP_PASSWORD není nastaven – e-mail nebyl odeslán." };
+  try {
+    gmailTransport ??= nodemailer.createTransport({
+      host: "smtp.gmail.com",
+      port: 465,
+      secure: true,
+      auth: { user: serverEnv.gmailUser, pass: serverEnv.gmailAppPassword },
+      connectionTimeout: 10_000,
+      greetingTimeout: 10_000,
+      socketTimeout: 15_000,
+    });
+    const info = await gmailTransport.sendMail({
+      from: serverEnv.emailFrom || { name: "Rezervace jeřábů", address: serverEnv.gmailUser },
+      to: opts.to,
+      subject: opts.subject,
+      html: opts.html,
+      text: opts.text,
+      replyTo: opts.replyTo,
+      headers: { "X-Entity-Ref-ID": opts.idempotencyKey },
+    });
+    return { id: info.messageId };
+  } catch (e) {
+    gmailTransport = null;
+    return { error: `Chyba odeslání přes Gmail: ${(e as Error).message}` };
+  }
+}
+
+function sendMail(opts: MailOpts) {
+  return serverEnv.gmailUser ? sendViaGmail(opts) : sendViaResend(opts);
+}
+
+async function sendViaResend(opts: MailOpts): Promise<{ id?: string; error?: string }> {
+  if (!serverEnv.resendApiKey) return { error: "Není nastaveno odesílání e-mailů (GMAIL_USER nebo RESEND_API_KEY) – e-mail nebyl odeslán." };
   if (!serverEnv.emailFrom) return { error: "EMAIL_FROM není nastaven – e-mail nebyl odeslán." };
   try {
     const res = await fetch(RESEND_URL, {
@@ -129,7 +167,7 @@ export async function sendReservationEmail(
     }
 
     const result = recipients.length
-      ? await sendViaResend({
+      ? await sendMail({
           to: recipients,
           subject: rendered.subject,
           html: rendered.html,
