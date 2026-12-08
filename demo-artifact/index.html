@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Online rezervace jeřábů</title>
+<meta name="claude:search" content="Rezervační systém pro čtyři stavební jeřáby s veřejným kalendářem volných a obsazených hodin od 6 do 22 hodin. Návštěvník si vybere jeřáb, den a čas a odešle žádost, kterou administrátor schválí nebo zamítne. Červeno-černo-bílý vzhled, denní, týdenní a měsíční pohled, administrace s blokacemi, firmami a záznamem e-mailů.">
+<style>
+/* VOICE: věcný provozní nástroj stavební firmy, jistý a čitelný
+   IDEA: dispečerská tabule jeřábů – mřížka hodin × jeřábů jako na nástěnce stavby
+   PICTURE: samotný kalendář obsazenosti je obraz, hned pod titulkem
+   COLOUR and TYPE: bílá, černá, firemní červená #d60008; Helvetica Neue / Arial
+   LAYOUT: černá lišta, červený pruh s titulem, kalendář přes celou šířku, formulář v jednom sloupci */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#111);--ink:light-dark(#111,#f2f2f2);--mut:light-dark(#5c5c5c,#a8a8a8);--line:light-dark(#dcdcdc,#333);--soft:light-dark(#f4f4f4,#1c1c1c);--red:#d60008;--blk:#111;
+--fr-b:light-dark(#e8f5ec,#12301d);--fr-t:light-dark(#145c2e,#8fe0aa);--fr-l:#1e9e4a;
+--pe-b:light-dark(#fdebd3,#3a2708);--pe-t:light-dark(#8a4b00,#ffc274);--pe-l:#e8890c;
+--ap-b:light-dark(#fbd9da,#3d0a0c);--ap-t:light-dark(#8f0005,#ff9a9d);--ap-l:#d60008;
+--bl-b:light-dark(#e4e4e7,#2a2a2e);--bl-t:light-dark(#3f3f46,#c4c4cc);--bl-l:#8a8a93;
+--pa-b:light-dark(#f4f4f5,#181818);--pa-t:light-dark(#a1a1aa,#555)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Helvetica Neue","Helvetica Neue LT Pro",Helvetica,Arial,sans-serif;overflow-x:clip}
+a{color:inherit}
+.top{background:var(--blk);color:#fff;display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:10px max(4vw,16px)}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;text-decoration:none;font-size:15px}
+.logo i{display:block;width:30px;height:30px;background:var(--red);position:relative}
+.logo i::after{content:"";position:absolute;left:7px;top:7px;width:16px;height:16px;border:3px solid #fff;border-right:0;border-bottom:0}
+nav{display:flex;flex-wrap:wrap;gap:4px;margin-inline-start:auto}
+nav a{color:#fff;text-decoration:none;padding:10px 12px;font-size:15px;border-bottom:3px solid transparent}
+nav a[aria-current]{border-color:var(--red)}
+.hero{background:var(--red);color:#fff;padding:22px max(4vw,16px) 20px}
+.hero h1{margin:0;font-size:clamp(26px,4vw,40px);line-height:1.05;text-wrap:balance}
+.hero p{margin:6px 0 0;max-width:70ch;opacity:.95}
+main{padding:20px max(4vw,16px) 48px;max-width:1240px;margin:0 auto}
+.note{padding:10px 14px;background:var(--soft);border-left:4px solid var(--blk);margin:0 0 16px;font-size:15px}
+.note.err{border-color:var(--red)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+.bar h2{margin:0 auto 0 4px;font-size:20px}
+button,.btn{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border:1px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer;border-radius:2px}
+button.pri{background:var(--red);border-color:var(--red);color:#fff;font-weight:700}
+button.blk{background:var(--blk);border-color:var(--blk);color:#fff}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.sm{min-height:36px;padding:0 10px;font-size:14px}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.seg{display:inline-flex}.seg button{border-radius:0}.seg button+button{border-inline-start:0}
+input,select,textarea{font:inherit;font-size:16px;min-height:44px;padding:8px 10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:2px;width:100%}
+textarea{min-height:84px}
+label{display:block;font-weight:700;font-size:14px;margin:0 0 4px}
+.f{margin-bottom:14px;position:relative}.f small{display:block;color:var(--mut);font-size:13px;margin-top:3px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0 14px}
+.form{max-width:680px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;margin:10px 0 0}
+.legend span::before{content:"";display:inline-block;width:14px;height:14px;margin-inline-end:6px;vertical-align:-2px;border-left:4px solid}
+.k-free{background:var(--fr-b);color:var(--fr-t);border-color:var(--fr-l)!important}
+.k-pending{background:var(--pe-b);color:var(--pe-t);border-color:var(--pe-l)!important}
+.k-approved{background:var(--ap-b);color:var(--ap-t);border-color:var(--ap-l)!important}
+.k-blocked{background:var(--bl-b);color:var(--bl-t);border-color:var(--bl-l)!important}
+.k-past{background:var(--pa-b);color:var(--pa-t);border-color:transparent!important}
+.legend .k-free::before{background:var(--fr-b);border-color:var(--fr-l)}.legend .k-pending::before{background:var(--pe-b);border-color:var(--pe-l)}.legend .k-approved::before{background:var(--ap-b);border-color:var(--ap-l)}.legend .k-blocked::before{background:var(--bl-b);border-color:var(--bl-l)}
+.legend span{background:none!important;color:var(--ink)!important}
+.grid{display:grid;gap:2px;font-size:13px}
+.grid .h{font-weight:700;padding:6px 4px;text-align:center;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.grid .t{padding:0 6px 0 0;text-align:right;color:var(--mut);white-space:nowrap;align-self:center;font-variant-numeric:tabular-nums}
+.cell{min-height:34px;border:0;border-left:4px solid;padding:2px 6px;text-align:left;font-size:12px;width:100%;border-radius:0;display:flex;align-items:center;overflow:hidden;white-space:nowrap}
+.cell.k-free{cursor:pointer}.cell.k-free:hover{outline:2px solid var(--fr-l);outline-offset:-2px}
+.cell.k-past{cursor:default}
+.month{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}
+.month .dn{font-weight:700;font-size:13px;text-align:center;padding:4px}
+.mday{border:1px solid var(--line);padding:4px;min-height:84px;background:var(--bg);text-align:left;display:flex;flex-direction:column;gap:3px;cursor:pointer;border-radius:0;font-size:13px}
+.mday.out{opacity:.4}.mday.today{border:2px solid var(--red)}
+.mday b{font-size:14px}
+.mb{display:grid;grid-template-columns:repeat(16,1fr);gap:1px;height:7px}
+.mb i{display:block;border:0}
+.mb i.k-free{background:var(--fr-l);opacity:.35}.mb i.k-pending{background:var(--pe-l)}.mb i.k-approved{background:var(--ap-l)}.mb i.k-blocked{background:var(--bl-l)}.mb i.k-past{background:var(--line)}
+.ac{position:absolute;z-index:5;left:0;right:0;top:100%;background:var(--bg);border:1px solid var(--ink);max-height:240px;overflow:auto;margin:0;padding:0;list-style:none}
+.ac li{padding:10px 12px;cursor:pointer}.ac li[aria-selected=true],.ac li:hover{background:var(--soft)}
+.chk{display:flex;gap:10px;align-items:center;font-weight:400;font-size:15px;min-height:44px}.chk input{width:22px;min-height:22px;height:22px;accent-color:var(--red)}
+.ok{padding:20px;border:2px solid var(--fr-l);background:var(--fr-b);color:var(--fr-t)}
+.ok h2{margin:0 0 8px}.ok.bad{border-color:var(--red);background:var(--ap-b);color:var(--ap-t)}
+.hint{font-size:14px;padding:8px 12px;margin:-4px 0 14px;border-left:4px solid}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mut)}
+td.nw{white-space:nowrap}
+.tag{display:inline-block;padding:2px 8px;font-size:12px;font-weight:700;border-left:4px solid;white-space:nowrap}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:2px;margin-bottom:22px}
+.stats div{background:var(--soft);padding:14px 16px}.stats b{display:block;font-size:34px;line-height:1.1}
+.stats div:first-child{background:var(--red);color:#fff}
+.sub{display:flex;flex-wrap:wrap;gap:2px;margin:0 0 18px;border-bottom:2px solid var(--ink)}
+.sub a{padding:10px 14px;text-decoration:none;font-size:15px}.sub a[aria-current]{background:var(--ink);color:var(--bg)}
+.acts{display:flex;flex-wrap:wrap;gap:6px}
+dialog{border:0;padding:0;max-width:min(640px,94vw);width:100%;background:var(--bg);color:var(--ink);box-shadow:0 12px 40px #0006}
+dialog::backdrop{background:#0008}
+dialog .dh{background:var(--blk);color:#fff;padding:14px 18px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+dialog .dh h3{margin:0;font-size:18px}dialog .dh button{color:#fff;background:none;border-color:#fff}
+dialog .db{padding:18px;max-height:70vh;overflow:auto}
+dl{display:grid;grid-template-columns:minmax(0,10em) minmax(0,1fr);gap:6px 12px;margin:0 0 14px}dt{color:var(--mut);font-size:14px}dd{margin:0;font-weight:700;overflow-wrap:anywhere}
+pre{white-space:pre-wrap;background:var(--soft);padding:12px;font-size:13px;overflow-x:auto}
+footer{background:var(--blk);color:#cfcfcf;padding:18px max(4vw,16px);font-size:13px}
+.scroll{overflow-x:auto}
+.empty{color:var(--mut);padding:18px 0}
+@media(max-width:600px){nav{margin-inline-start:0;width:100%}nav a{padding:8px 10px}.cell{font-size:11px;padding:2px 3px}.mday{min-height:60px;padding:2px}.mday small{display:none}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mut);font-size:12px}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:no-preference){.cell,.mday{transition:outline-color .15s}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="top">
+  <a class="logo" href="#kalendar"><i aria-hidden="true"></i>Online rezervace jeřábů</a>
+  <nav id="nav"><a href="#kalendar">Kalendář</a><a href="#rezervace">Rezervovat</a></nav>
+</header>
+<div class="hero" id="hero"><h1>Volné termíny jeřábů</h1><p>4 jeřáby, každý den 6:00–22:00 po hodinách. Vyberte volný termín a odešlete žádost, kterou potvrdí dispečer.</p></div>
+<main id="main"><p class="empty">Načítám kalendář…</p></main>
+<footer>Online rezervace jeřábů · zkušební verze · e-maily se v této verzi neodesílají, pouze se zaznamenávají v administraci.</footer>
+<dialog id="dlg"><div class="dh"><h3 id="dlg-t"></h3><button class="sm" id="dlg-x">Zavřít</button></div><div class="db" id="dlg-b"></div></dialog>
+<script>
+{
+const OPEN=6,CLOSE=22,CRANES=[1,2,3,4],HOURS=[...Array(CLOSE-OPEN).keys()].map(i=>OPEN+i);
+const ST={pending:'Čeká na schválení',approved:'Schváleno',rejected:'Zamítnuto',cancelled:'Zrušeno'};
+const KL={free:'volno',pending:'čeká',approved:'obsazeno',blocked:'blokováno',past:''};
+const DOW=['Po','Út','St','Čt','Pá','So','Ne'];
+const MON=['leden','únor','březen','duben','květen','červen','červenec','srpen','září','říjen','listopad','prosinec'];
+const S={db:null,user:null,uid:null,admin:false,slots:{},dec:{},blocks:{},comps:{},props:{},cfg:{},req:{},notes:{},mail:{},occ:{},ready:false,stale:false,dbMissing:false};
+const V={view:'day',anchor:null,crane:1,draft:null,done:null,fStatus:'active',fq:''};
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const hh=h=>pad(h)+':00';
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
+function prague(){const p={};for(const x of new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Prague',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',hourCycle:'h23'}).formatToParts(new Date()))p[x.type]=x.value;return{date:`${p.year}-${p.month}-${p.day}`,hour:+p.hour}}
+const addD=(d,n)=>{const [y,m,dd]=d.split('-').map(Number);const t=new Date(Date.UTC(y,m-1,dd+n));return t.toISOString().slice(0,10)};
+const dow=d=>{const [y,m,dd]=d.split('-').map(Number);return (new Date(Date.UTC(y,m-1,dd)).getUTCDay()+6)%7};
+const fmtD=d=>{const [y,m,dd]=d.split('-').map(Number);return `${DOW[dow(d)]} ${dd}. ${m}. ${y}`};
+const fmtTs=t=>t?new Date(t).toLocaleString('cs-CZ',{timeZone:'Europe/Prague',day:'numeric',month:'numeric',year:'numeric',hour:'2-digit',minute:'2-digit'}):'';
+const cfg=()=>({maxDays:90,adminEmail:'',phone:'',notice:'',...S.cfg});
+const status=id=>S.dec[id]?.status||'pending';
+const active=id=>['pending','approved'].includes(status(id));
+const newId=()=>{const t=prague().date.replace(/-/g,'').slice(2);return 'R'+t+'-'+Math.random().toString(36).slice(2,6).toUpperCase()};
+
+function rebuild(){
+  const o={};
+  for(const [id,b] of Object.entries(S.blocks)){for(let d=b.from;d<=b.to;d=addD(d,1))for(const c of b.cranes||[])for(let h=b.start;h<b.end;h++)o[c+'|'+d+'|'+h]={k:'blocked',id,b}}
+  for(const [id,s] of Object.entries(S.slots)){if(!active(id))continue;for(let h=s.start;h<s.end;h++){const key=s.crane+'|'+s.date+'|'+h;if(!o[key])o[key]={k:status(id),id}}}
+  S.occ=o;
+}
+function cell(c,d,h){const x=S.occ[c+'|'+d+'|'+h];if(x)return x;const n=prague();if(d<n.date||(d===n.date&&h<=n.hour))return{k:'past'};return{k:'free'}}
+function rangeFree(c,d,a,b,ign){for(let h=a;h<b;h++){const x=S.occ[c+'|'+d+'|'+h];if(x&&x.id!==ign)return x}return null}
+const tag=st=>`<span class="tag k-${st==='rejected'||st==='cancelled'?'blocked':st}">${esc(ST[st]||st)}</span>`;
+
+/* ---------- Kalendář ---------- */
+function calTitle(){const a=V.anchor;if(V.view==='day')return fmtD(a);if(V.view==='week'){const s=addD(a,-dow(a));return `${fmtD(s)} – ${fmtD(addD(s,6))}`}const [y,m]=a.split('-').map(Number);return `${MON[m-1]} ${y}`}
+function shift(n){const a=V.anchor;if(V.view==='day')V.anchor=addD(a,n);else if(V.view==='week')V.anchor=addD(a,7*n);else{const [y,m]=a.split('-').map(Number);const t=new Date(Date.UTC(y,m-1+n,1));V.anchor=t.toISOString().slice(0,10)}}
+function cellBtn(c,d,h,label){const x=cell(c,d,h);const det=S.admin&&x.id&&x.k!=='blocked'?S.slots[x.id]:null;const txt=x.k==='blocked'?(S.admin?(x.b.reason||'blokováno'):'blokováno'):det?det.no:KL[x.k];
+  return `<button class="cell k-${x.k}" data-c="${c}" data-d="${d}" data-h="${h}" ${x.id?`data-id="${esc(x.id)}"`:''} aria-label="${esc(label)}, ${hh(h)}–${hh(h+1)}: ${esc(KL[x.k]||'minulost')}" ${x.k==='past'||(x.k!=='free'&&!S.admin)?'tabindex="-1"':''}>${esc(txt)}</button>`}
+function calBody(){
+  const a=V.anchor;
+  if(V.view==='day'){
+    let h=`<div class="grid" style="grid-template-columns:52px repeat(4,minmax(0,1fr))"><div></div>${CRANES.map(c=>`<div class="h">Jeřáb ${c}</div>`).join('')}`;
+    for(const x of HOURS)h+=`<div class="t">${hh(x)}</div>`+CRANES.map(c=>cellBtn(c,a,x,'Jeřáb '+c)).join('');
+    return h+'</div>';
+  }
+  if(V.view==='week'){
+    const s=addD(a,-dow(a)),days=[...Array(7).keys()].map(i=>addD(s,i));
+    let h=`<div class="grid" style="grid-template-columns:52px repeat(7,minmax(0,1fr))"><div></div>${days.map(d=>`<div class="h">${DOW[dow(d)]} ${+d.slice(8)}.${+d.slice(5,7)}.</div>`).join('')}`;
+    for(const x of HOURS)h+=`<div class="t">${hh(x)}</div>`+days.map(d=>cellBtn(V.crane,d,x,fmtD(d))).join('');
+    return h+'</div>';
+  }
+  const [y,m]=a.split('-').map(Number),first=`${y}-${pad(m)}-01`,start=addD(first,-dow(first)),today=prague().date;
+  let h=`<div class="month">${DOW.map(d=>`<div class="dn">${d}</div>`).join('')}`;
+  for(let i=0;i<42;i++){const d=addD(start,i);let free=0;
+    const bars=CRANES.map(c=>`<div class="mb" title="Jeřáb ${c}">${HOURS.map(x=>{const k=cell(c,d,x).k;if(k==='free')free++;return `<i class="k-${k}"></i>`}).join('')}</div>`).join('');
+    h+=`<button class="mday${+d.slice(5,7)!==m?' out':''}${d===today?' today':''}" data-day="${d}" aria-label="${esc(fmtD(d))}: volných hodin ${free}"><b>${+d.slice(8)}.</b>${bars}<small>${free?`volno ${free} h`:''}</small></button>`}
+  return h+'</div>';
+}
+function pageCal(){
+  const v=V.view;
+  $('#main').innerHTML=`${banner()}<div class="bar"><button id="c-today">Dnes</button><span class="seg"><button id="c-prev" aria-label="Předchozí">◀</button><button id="c-next" aria-label="Další">▶</button></span><h2 id="c-title"></h2>
+  ${v==='week'?`<select id="c-crane" style="width:auto">${CRANES.map(c=>`<option value="${c}"${c===V.crane?' selected':''}>Jeřáb ${c}</option>`).join('')}</select>`:''}
+  <span class="seg">${[['day','Den'],['week','Týden'],['month','Měsíc']].map(([k,l])=>`<button data-v="${k}" aria-pressed="${k===v}">${l}</button>`).join('')}</span></div>
+  <div id="c-body"></div>
+  <div class="legend"><span class="k-free">Volno</span><span class="k-pending">Čeká na schválení</span><span class="k-approved">Schváleno</span><span class="k-blocked">Blokováno</span></div>
+  <p style="color:var(--mut);font-size:14px">${v==='month'?'Každý den ukazuje čtyři řádky – jeřáby 1 až 4, každý dílek je jedna hodina. Kliknutím otevřete den.':'Klikněte na zelenou hodinu a vyplňte žádost o rezervaci.'} Kalendář nezobrazuje žádné osobní údaje.</p>`;
+  $('#c-today').onclick=()=>{V.anchor=prague().date;refreshCal()};
+  $('#c-prev').onclick=()=>{shift(-1);refreshCal()};$('#c-next').onclick=()=>{shift(1);refreshCal()};
+  document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{V.view=b.dataset.v;pageCal()});
+  if($('#c-crane'))$('#c-crane').onchange=e=>{V.crane=+e.target.value;refreshCal()};
+  $('#c-body').onclick=e=>{
+    const md=e.target.closest('[data-day]');if(md){V.anchor=md.dataset.day;V.view='day';pageCal();return}
+    const b=e.target.closest('.cell');if(!b)return;
+    if(b.classList.contains('k-free')){V.draft={crane:+b.dataset.c,date:b.dataset.d,start:+b.dataset.h,end:+b.dataset.h+1};V.done=null;location.hash='rezervace';return}
+    if(S.admin&&b.dataset.id){const x=S.occ[b.dataset.c+'|'+b.dataset.d+'|'+b.dataset.h];if(x?.k==='blocked')location.hash='admin-blokace';else showRes(b.dataset.id)}
+  };
+  refreshCal();
+}
+function refreshCal(){if(!$('#c-body'))return;$('#c-title').textContent=calTitle();$('#c-body').innerHTML=calBody()}
+
+/* ---------- Rezervace ---------- */
+function banner(){
+  if(S.dbMissing)return `<p class="note err">Data rezervací nejsou v tomto zobrazení dostupná. Otevřete stránku přihlášení v Claude.</p>`;
+  if(!S.ready&&S.stale)return `<p class="note err">Data se zatím nepodařilo načíst. Zobrazený stav nemusí být aktuální.</p>`;
+  return cfg().notice?`<p class="note">${esc(cfg().notice)}</p>`:'';
+}
+function activeComps(){return Object.entries(S.comps).filter(([,c])=>c.active!==false).map(([id,c])=>({id,name:c.name})).sort((a,b)=>a.name.localeCompare(b.name,'cs'))}
+function pageRes(){
+  if(V.done){const d=V.done;$('#main').innerHTML=`<div class="ok form"><h2>Žádost byla odeslána</h2><p>Číslo rezervace: <b>${esc(d.no)}</b><br>${esc(fmtD(d.date))}, ${hh(d.start)}–${hh(d.end)}, jeřáb ${d.crane}</p><p>Termín je nyní předběžně blokován a čeká na schválení dispečerem. Potvrzení přijde na ${esc(d.email)}.</p><p><button class="blk" id="r-again">Nová rezervace</button> <a class="btn" style="display:inline-flex;align-items:center;text-decoration:none" href="#kalendar">Zpět do kalendáře</a></p></div>`;$('#r-again').onclick=()=>{V.done=null;V.draft=null;pageRes()};return}
+  const n=prague(),dr=V.draft||{crane:1,date:n.hour>=CLOSE-1?addD(n.date,1):n.date,start:Math.max(OPEN,Math.min(CLOSE-1,n.hour+1)),end:0};if(!dr.end)dr.end=dr.start+1;
+  const hOpt=(a,b,sel)=>{let o='';for(let h=a;h<=b;h++)o+=`<option value="${h}"${h===sel?' selected':''}>${hh(h)}</option>`;return o};
+  $('#main').innerHTML=`${banner()}<form class="form" id="rf" novalidate>
+  <h2 style="margin-top:0">Žádost o rezervaci jeřábu</h2>
+  <div class="row"><div class="f"><label for="f-crane">Jeřáb *</label><select id="f-crane">${CRANES.map(c=>`<option value="${c}"${c===dr.crane?' selected':''}>Jeřáb ${c}</option>`).join('')}</select></div>
+  <div class="f"><label for="f-date">Datum *</label><input type="date" id="f-date" value="${dr.date}" min="${n.date}" max="${addD(n.date,cfg().maxDays)}"></div></div>
+  <div class="row"><div class="f"><label for="f-start">Od *</label><select id="f-start">${hOpt(OPEN,CLOSE-1,dr.start)}</select></div>
+  <div class="f"><label for="f-end">Do *</label><select id="f-end">${hOpt(OPEN+1,CLOSE,dr.end)}</select></div></div>
+  <div id="f-hint" class="hint" aria-live="polite"></div>
+  <div class="f"><label for="f-company">Firma *</label><input id="f-company" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="f-ac" placeholder="Začněte psát název firmy"><ul class="ac" id="f-ac" role="listbox" hidden></ul><small id="f-cinfo">Vyberte firmu ze seznamu.</small></div>
+  <label class="chk"><input type="checkbox" id="f-new"> Moje firma není v seznamu – navrhnout novou</label>
+  <div class="row"><div class="f"><label for="f-person">Kontaktní osoba *</label><input id="f-person" autocomplete="name"></div>
+  <div class="f"><label for="f-phone">Telefon *</label><input id="f-phone" type="tel" autocomplete="tel" placeholder="+420 …"></div></div>
+  <div class="f"><label for="f-email">E-mail *</label><input id="f-email" type="email" autocomplete="email"></div>
+  <div class="f"><label for="f-site">Stavba / místo nasazení *</label><input id="f-site"></div>
+  <div class="f"><label for="f-note">Poznámka</label><textarea id="f-note" maxlength="1000"></textarea></div>
+  <label class="chk"><input type="checkbox" id="f-gdpr"> Souhlasím se zpracováním uvedených údajů pro účely rezervace *</label>
+  <p id="f-err" class="note err" hidden></p>
+  <button class="pri" id="f-send" type="submit">Odeslat žádost</button></form>`;
+  let compId=null,sel=-1;
+  const ci=$('#f-company'),ac=$('#f-ac'),nw=$('#f-new');
+  const items=()=>{const q=norm(ci.value);return activeComps().filter(c=>!q||norm(c.name).includes(q)).slice(0,10)};
+  const drawAc=()=>{if(nw.checked){ac.hidden=true;return}const it=items();ac.innerHTML=it.length?it.map((c,i)=>`<li role="option" data-id="${esc(c.id)}" aria-selected="${i===sel}">${esc(c.name)}</li>`).join(''):`<li aria-disabled="true">Firma nenalezena – zaškrtněte návrh nové firmy</li>`;ac.hidden=false;ci.setAttribute('aria-expanded','true')};
+  const pick=id=>{compId=id;ci.value=S.comps[id]?.name||'';ac.hidden=true;ci.setAttribute('aria-expanded','false');$('#f-cinfo').textContent='Firma vybrána.'};
+  ci.onfocus=drawAc;ci.oninput=()=>{compId=null;sel=-1;$('#f-cinfo').textContent=nw.checked?'Název nové firmy schválí dispečer.':'Vyberte firmu ze seznamu.';drawAc()};
+  ci.onkeydown=e=>{const it=items();if(e.key==='ArrowDown'){sel=Math.min(it.length-1,sel+1);drawAc();e.preventDefault()}else if(e.key==='ArrowUp'){sel=Math.max(0,sel-1);drawAc();e.preventDefault()}else if(e.key==='Enter'&&sel>=0&&it[sel]){pick(it[sel].id);e.preventDefault()}else if(e.key==='Escape')ac.hidden=true};
+  ci.onblur=()=>setTimeout(()=>{ac.hidden=true},150);
+  ac.onmousedown=e=>{const li=e.target.closest('li[data-id]');if(li){e.preventDefault();pick(li.dataset.id)}};
+  nw.onchange=()=>{compId=null;$('#f-cinfo').textContent=nw.checked?'Napište celý název nové firmy. Schválí ji dispečer.':'Vyberte firmu ze seznamu.';ac.hidden=true};
+  const vals=()=>({crane:+$('#f-crane').value,date:$('#f-date').value,start:+$('#f-start').value,end:+$('#f-end').value});
+  const hint=()=>{const v=vals(),el=$('#f-hint');V.draft=v;let msg,k;const n=prague();
+    if(!v.date)[msg,k]=['Vyberte datum.','blocked'];
+    else if(v.end<=v.start)[msg,k]=['Konec musí být po začátku.','approved'];
+    else if(v.date<n.date||(v.date===n.date&&v.start<=n.hour))[msg,k]=['Termín je v minulosti.','approved'];
+    else if(v.date>addD(n.date,cfg().maxDays))[msg,k]=[`Rezervovat lze nejvýše ${cfg().maxDays} dní dopředu.`,'approved'];
+    else{const x=rangeFree(v.crane,v.date,v.start,v.end);[msg,k]=x?[x.k==='blocked'?'Termín je blokovaný provozovatelem.':'Termín je již obsazený nebo čeká na schválení.','approved']:[`Termín je volný: ${v.end-v.start} h.`,'free']}
+    el.className='hint k-'+k;el.textContent=msg;return k==='free'};
+  ['#f-crane','#f-date','#f-start','#f-end'].forEach(s=>$(s).onchange=hint);hint();V.formHint=hint;
+  $('#rf').onsubmit=async e=>{e.preventDefault();const err=$('#f-err');err.hidden=true;
+    const v=vals(),f={person:$('#f-person').value.trim(),phone:$('#f-phone').value.trim(),email:$('#f-email').value.trim(),site:$('#f-site').value.trim(),note:$('#f-note').value.trim()};
+    const company=nw.checked?ci.value.trim():(compId&&S.comps[compId]?.name);
+    const bad=[];if(!hint())bad.push('zvolený termín není dostupný');if(!company)bad.push(nw.checked?'zadejte název nové firmy':'vyberte firmu ze seznamu');
+    if(nw.checked&&company&&activeComps().some(c=>norm(c.name)===norm(company)))bad.push('firma už v seznamu je – vyberte ji');
+    if(f.person.length<3)bad.push('kontaktní osoba');if(!/^\+?[0-9 ]{9,16}$/.test(f.phone))bad.push('telefon (9–16 číslic)');if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(f.email))bad.push('e-mail');if(f.site.length<3)bad.push('stavba / místo');if(!$('#f-gdpr').checked)bad.push('souhlas se zpracováním údajů');
+    if(bad.length){err.textContent='Zkontrolujte: '+bad.join(', ')+'.';err.hidden=false;return}
+    if(!S.db||!S.uid){err.textContent='Rezervaci nelze uložit – chybí připojení k datům nebo přihlášení.';err.hidden=false;return}
+    const btn=$('#f-send');btn.disabled=true;btn.textContent='Odesílám…';
+    try{const r=await createRes(v,{...f,company,companyId:nw.checked?null:compId,newCompany:nw.checked});V.done={...v,no:r,email:f.email};V.draft=null;pageRes()}
+    catch(x){err.textContent=x.message||'Rezervaci se nepodařilo uložit.';err.hidden=false;btn.disabled=false;btn.textContent='Odeslat žádost'}};
+}
+function mailBody(type,s,d,msg){
+  const L=[`Číslo rezervace: ${s.no}`,`Jeřáb: Jeřáb ${s.crane}`,`Datum: ${fmtD(s.date)}`,`Čas: ${hh(s.start)}–${hh(s.end)}`,`Firma: ${d.company}${d.newCompany?' (nová firma – čeká na schválení)':''}`];
+  if(type==='admin')L.push(`Kontaktní osoba: ${d.person}`,`Telefon: ${d.phone}`,`E-mail: ${d.email}`,`Stavba: ${d.site}`,`Poznámka: ${d.note||'–'}`);
+  const head={admin:'Byla přijata nová žádost o rezervaci jeřábu. Schvalte ji nebo zamítněte v administraci.',prijeti:`Dobrý den,\nvaši žádost jsme přijali. Termín je předběžně blokován do rozhodnutí dispečera.`,schvaleni:'Dobrý den,\nvaše rezervace jeřábu je potvrzena.',zamitnuti:'Dobrý den,\nvaši žádost o rezervaci bohužel nemůžeme potvrdit.',zruseni:'Dobrý den,\nvaše rezervace jeřábu byla zrušena.'}[type];
+  return `${head}\n\n${L.join('\n')}${msg?`\n\nZpráva od provozovatele:\n${msg}`:''}${type!=='admin'&&cfg().phone?`\n\nV případě dotazů volejte ${cfg().phone}.`:''}`;
+}
+const SUBJ={admin:'NOVÁ REZERVACE JEŘÁBU – ČEKÁ NA SCHVÁLENÍ',prijeti:'Vaše žádost o rezervaci byla přijata',schvaleni:'Vaše rezervace je potvrzena',zamitnuti:'Informace o vaší rezervaci',zruseni:'Vaše rezervace byla zrušena'};
+async function withLock(key,fn){
+  const ref=S.db.doc('locks/'+key),holder=S.uid+'-'+Math.random().toString(36).slice(2,8);
+  for(let i=0;i<8;i++){const r=await ref.acquire({holder,ttlMs:8000});if(r.acquired)return fn();await sleep(300+Math.random()*500)}
+  throw new Error('Systém je právě vytížený. Zkuste to prosím za chvíli znovu.');
+}
+async function createRes(v,d){
+  return withLock(`c${v.crane}-${v.date}`,async()=>{
+    const [qs,bs]=await Promise.all([S.db.collection('slots').where('crane','==',v.crane).where('date','==',v.date).get(),S.db.collection('blocks').get()]);
+    for(const b of bs.docs){const x=b.data();if(x.cranes?.includes(v.crane)&&x.from<=v.date&&x.to>=v.date&&x.start<v.end&&x.end>v.start)throw new Error('Termín je blokovaný provozovatelem. Vyberte jiný.')}
+    for(const s of qs.docs){const x=s.data();if(!active(s.id))continue;if(x.start<v.end&&x.end>v.start)throw new Error('Termín mezitím obsadil někdo jiný. Vyberte prosím jiný.')}
+    const id=newId(),now=new Date().toISOString(),slot={no:id,crane:v.crane,date:v.date,start:v.start,end:v.end,uid:S.uid,createdAt:now};
+    await S.db.doc('slots/'+id).set(slot);
+    const emails=[{type:'prijeti',to:d.email},{type:'admin',to:cfg().adminEmail||'(e-mail administrátora není nastaven)'}].map(m=>({...m,subject:SUBJ[m.type],body:mailBody(m.type,slot,d),at:now}));
+    const item={...d,emails,createdAt:now},ref=S.db.doc('req/'+S.uid),cur=await ref.get();
+    if(cur.exists)await ref.update({items:{[id]:item}});else await ref.set({items:{[id]:item}});
+    if(d.newCompany)await S.db.doc('proposals/'+id).set({name:d.company,resId:id,status:'pending',createdAt:now});
+    return id;
+  });
+}
+
+/* ---------- Administrace ---------- */
+const det=id=>{for(const r of Object.values(S.req)){const x=r.items?.[id];if(x)return x}return null};
+const SUBS=[['admin','Přehled'],['admin-rezervace','Rezervace'],['admin-blokace','Blokace'],['admin-firmy','Firmy'],['admin-nastaveni','Nastavení'],['admin-emaily','E-maily']];
+function adminShell(r,inner){return `<nav class="sub" aria-label="Administrace">${SUBS.map(([k,l])=>`<a href="#${k}"${k===r?' aria-current="page"':''}>${l}</a>`).join('')}</nav>${inner}`}
+function resRow(id,full){const s=S.slots[id],d=det(id)||{},st=status(id);
+  return `<tr><td class="nw"><a href="#" data-open="${esc(id)}">${esc(s.no)}</a></td><td class="nw">${esc(fmtD(s.date))}</td><td class="nw">${hh(s.start)}–${hh(s.end)}</td><td class="nw">Jeřáb ${s.crane}</td><td>${esc(d.company||'–')}${d.newCompany?' <small>(nová)</small>':''}</td>${full?`<td>${esc(d.person||'')}<br><small>${esc(d.phone||'')}</small></td>`:''}<td>${tag(st)}</td><td><div class="acts">${acts(id,st)}</div></td></tr>`}
+function acts(id,st){return (st==='pending'?`<button class="sm pri" data-act="approved" data-id="${esc(id)}">Schválit</button><button class="sm" data-act="rejected" data-id="${esc(id)}">Zamítnout</button>`:'')+(st==='pending'||st==='approved'?`<button class="sm" data-act="cancelled" data-id="${esc(id)}">Zrušit</button>`:'')}
+const resHead=full=>`<thead><tr><th>Číslo</th><th>Datum</th><th>Čas</th><th>Jeřáb</th><th>Firma</th>${full?'<th>Kontakt</th>':''}<th>Stav</th><th>Akce</th></tr></thead>`;
+function bindActs(root){root.onclick=e=>{const o=e.target.closest('[data-open]');if(o){e.preventDefault();showRes(o.dataset.open);return}const a=e.target.closest('[data-act]');if(a)askDecision(a.dataset.id,a.dataset.act)}}
+function adminBody(r){
+  const n=prague(),ids=Object.keys(S.slots).sort((a,b)=>(S.slots[a].date+pad(S.slots[a].start)).localeCompare(S.slots[b].date+pad(S.slots[b].start)));
+  if(r==='admin'){
+    const pend=ids.filter(i=>status(i)==='pending'),up=ids.filter(i=>status(i)==='approved'&&S.slots[i].date>=n.date),todayH=CRANES.reduce((t,c)=>t+HOURS.filter(h=>['approved','pending'].includes(S.occ[c+'|'+n.date+'|'+h]?.k)).length,0),pp=Object.values(S.props).filter(p=>p.status==='pending').length;
+    return `<div class="stats"><div><b>${pend.length}</b>čeká na schválení</div><div><b>${up.length}</b>schválených nadcházejících</div><div><b>${Math.round(todayH/64*100)} %</b>vytížení dnes</div><div><b>${pp}</b>návrhů nových firem</div></div>
+    <h2>Čeká na schválení</h2>${pend.length?`<div class="scroll"><table class="stack" id="t-res">${resHead(false)}<tbody>${pend.map(i=>resRow(i,false)).join('')}</tbody></table></div>`:'<p class="empty">Žádné žádosti nečekají na schválení.</p>'}`;
+  }
+  if(r==='admin-rezervace'){
+    const q=norm(V.fq),list=ids.filter(i=>{const st=status(i);if(V.fStatus==='active'&&!['pending','approved'].includes(st))return false;if(!['active','all'].includes(V.fStatus)&&st!==V.fStatus)return false;if(!q)return true;const d=det(i)||{};return norm([S.slots[i].no,d.company,d.person,d.email,d.site].join(' ')).includes(q)}).reverse();
+    return `<div class="bar"><select id="a-fs" style="width:auto">${[['active','Aktivní'],['pending','Čeká'],['approved','Schváleno'],['rejected','Zamítnuto'],['cancelled','Zrušeno'],['all','Vše']].map(([k,l])=>`<option value="${k}"${k===V.fStatus?' selected':''}>${l}</option>`).join('')}</select><input id="a-q" placeholder="Hledat číslo, firmu, osobu…" value="${esc(V.fq)}" style="max-width:320px"><span style="color:var(--mut)">${list.length} záznamů</span></div>
+    ${list.length?`<div class="scroll"><table class="stack" id="t-res">${resHead(true)}<tbody>${list.map(i=>resRow(i,true)).join('')}</tbody></table></div>`:'<p class="empty">Žádné rezervace neodpovídají filtru.</p>'}`;
+  }
+  if(r==='admin-blokace'){
+    const bl=Object.entries(S.blocks).sort((a,b)=>a[1].from.localeCompare(b[1].from));
+    return `<form class="form" id="bf" novalidate><h2 style="margin-top:0">Nová blokace</h2><div class="f"><label>Jeřáby *</label><div class="acts">${CRANES.map(c=>`<label class="chk" style="margin-inline-end:12px"><input type="checkbox" name="bc" value="${c}" checked> Jeřáb ${c}</label>`).join('')}</div></div>
+    <div class="row"><div class="f"><label for="b-from">Od data *</label><input type="date" id="b-from" value="${n.date}"></div><div class="f"><label for="b-to">Do data *</label><input type="date" id="b-to" value="${n.date}"></div></div>
+    <div class="row"><div class="f"><label for="b-s">Od hodiny</label><select id="b-s">${HOURS.map(h=>`<option value="${h}">${hh(h)}</option>`).join('')}</select></div><div class="f"><label for="b-e">Do hodiny</label><select id="b-e">${HOURS.map(h=>`<option value="${h+1}"${h+1===CLOSE?' selected':''}>${hh(h+1)}</option>`).join('')}</select></div></div>
+    <div class="f"><label for="b-r">Důvod *</label><input id="b-r" placeholder="např. servis, revize, vítr"></div><p id="b-err" class="note err" hidden></p><button class="pri" type="submit">Zablokovat</button></form>
+    <h2>Aktivní blokace</h2><div id="b-list">${bl.length?`<div class="scroll"><table class="stack"><thead><tr><th>Jeřáby</th><th>Období</th><th>Hodiny</th><th>Důvod</th><th></th></tr></thead><tbody>${bl.map(([id,b])=>`<tr><td>${esc((b.cranes||[]).join(', '))}</td><td class="nw">${esc(fmtD(b.from))}${b.to!==b.from?' – '+esc(fmtD(b.to)):''}</td><td class="nw">${hh(b.start)}–${hh(b.end)}</td><td>${esc(b.reason)}</td><td><button class="sm" data-unblock="${esc(id)}">Zrušit blokaci</button></td></tr>`).join('')}</tbody></table></div>`:'<p class="empty">Žádné blokace.</p>'}</div>`;
+  }
+  if(r==='admin-firmy'){
+    const pr=Object.entries(S.props).filter(([,p])=>p.status==='pending'),cs=Object.entries(S.comps).sort((a,b)=>a[1].name.localeCompare(b[1].name,'cs'));
+    return `<h2 style="margin-top:0">Návrhy nových firem</h2>${pr.length?`<table class="stack"><thead><tr><th>Název</th><th>Rezervace</th><th></th></tr></thead><tbody>${pr.map(([id,p])=>`<tr><td><b>${esc(p.name)}</b></td><td>${esc(p.resId)}</td><td><div class="acts"><button class="sm pri" data-pa="${esc(id)}">Schválit firmu</button><button class="sm" data-pr="${esc(id)}">Zamítnout</button></div></td></tr>`).join('')}</tbody></table>`:'<p class="empty">Žádné návrhy.</p>'}
+    <h2>Firmy</h2><form id="cf" class="bar" novalidate><input id="c-name" placeholder="Název nové firmy" style="max-width:360px"><button class="blk" type="submit">Přidat firmu</button><span id="c-err" style="color:var(--red)"></span></form>
+    ${cs.length?`<table class="stack"><thead><tr><th>Název</th><th>Stav</th><th></th></tr></thead><tbody>${cs.map(([id,c])=>`<tr><td>${esc(c.name)}</td><td>${c.active===false?'neaktivní':'aktivní'}</td><td><div class="acts"><button class="sm" data-ren="${esc(id)}">Přejmenovat</button><button class="sm" data-tog="${esc(id)}">${c.active===false?'Aktivovat':'Deaktivovat'}</button></div></td></tr>`).join('')}</tbody></table>`:'<p class="empty">Zatím žádné firmy. Přidejte první, aby je zákazníci našli v našeptávači.</p>'}`;
+  }
+  if(r==='admin-nastaveni'){const c=cfg();return `<form class="form" id="sf" novalidate><h2 style="margin-top:0">Nastavení</h2><p style="color:var(--mut)">Provozní doba je pevně 6:00–22:00, 4 jeřáby, po hodinách.</p>
+    <div class="f"><label for="s-max">Kolik dní dopředu lze rezervovat</label><input id="s-max" type="number" min="1" max="365" value="${c.maxDays}"></div>
+    <div class="f"><label for="s-mail">E-mail administrátora pro upozornění</label><input id="s-mail" type="email" value="${esc(c.adminEmail)}"></div>
+    <div class="f"><label for="s-ph">Kontaktní telefon v e-mailech</label><input id="s-ph" value="${esc(c.phone)}"></div>
+    <div class="f"><label for="s-no">Oznámení nad kalendářem</label><textarea id="s-no">${esc(c.notice)}</textarea></div><button class="pri" type="submit">Uložit</button> <span id="s-ok" aria-live="polite"></span></form>`}
+  if(r==='admin-emaily'){
+    const all=[];for(const [id] of Object.entries(S.slots)){const d=det(id);for(const m of d?.emails||[])all.push({...m,resId:id})}for(const m of Object.values(S.mail))all.push(m);
+    all.sort((a,b)=>String(b.at).localeCompare(String(a.at)));V.mails=all;
+    return `<p class="note">V této zkušební verzi se e-maily neodesílají. Každý e-mail, který by systém odeslal, je zaznamenán zde.</p>${all.length?`<div class="scroll"><table class="stack"><thead><tr><th>Čas</th><th>Komu</th><th>Předmět</th><th>Rezervace</th><th></th></tr></thead><tbody>${all.map((m,i)=>`<tr><td class="nw">${esc(fmtTs(m.at))}</td><td>${esc(m.to)}</td><td>${esc(m.subject)}</td><td>${esc(m.resId)}</td><td><button class="sm" data-mail="${i}">Zobrazit</button></td></tr>`).join('')}</tbody></table></div>`:'<p class="empty">Zatím žádné e-maily.</p>'}`;
+  }
+}
+function pageAdmin(r){
+  if(!S.admin){$('#main').innerHTML=`<p class="note">Administrace je dostupná jen vlastníkovi a editorům této stránky.</p>`;return}
+  $('#main').innerHTML=adminShell(r,`<div id="a-body"></div>`);refreshAdmin(r,true);
+}
+function refreshAdmin(r,force){
+  const b=$('#a-body');if(!b)return;
+  if(!force&&['admin-blokace','admin-nastaveni','admin-firmy'].includes(r)&&b.contains(document.activeElement)&&document.activeElement.matches('input,textarea,select'))return;
+  const keep=r==='admin-rezervace'&&document.activeElement?.id==='a-q';
+  b.innerHTML=adminBody(r);bindActs(b);
+  if($('#a-fs')){$('#a-fs').onchange=e=>{V.fStatus=e.target.value;refreshAdmin(r,true)};$('#a-q').oninput=e=>{V.fq=e.target.value;refreshAdmin(r,true)};if(keep){const q=$('#a-q');q.focus();q.setSelectionRange(q.value.length,q.value.length)}}
+  if($('#bf'))$('#bf').onsubmit=e=>{e.preventDefault();addBlock()};
+  b.querySelectorAll('[data-unblock]').forEach(x=>x.onclick=async()=>{await safe(()=>S.db.doc('blocks/'+x.dataset.unblock).delete())});
+  b.querySelectorAll('[data-mail]').forEach(x=>x.onclick=()=>{const m=V.mails[+x.dataset.mail];dlg(m.subject,`<dl><dt>Komu</dt><dd>${esc(m.to)}</dd><dt>Čas</dt><dd>${esc(fmtTs(m.at))}</dd><dt>Stav</dt><dd>zaznamenáno (neodesláno)</dd></dl><pre>${esc(m.body)}</pre>`)});
+  if($('#cf'))$('#cf').onsubmit=e=>{e.preventDefault();addCompany($('#c-name').value)};
+  b.querySelectorAll('[data-tog]').forEach(x=>x.onclick=()=>{const c=S.comps[x.dataset.tog];safe(()=>S.db.doc('companies/'+x.dataset.tog).update({active:c.active===false}))});
+  b.querySelectorAll('[data-ren]').forEach(x=>x.onclick=()=>{const id=x.dataset.ren;dlg('Přejmenovat firmu',`<div class="f"><label for="rn">Nový název</label><input id="rn" value="${esc(S.comps[id].name)}"></div><p id="rn-e" style="color:var(--red)"></p><button class="pri" id="rn-ok">Uložit</button>`);$('#rn-ok').onclick=async()=>{const v=$('#rn').value.trim();if(v.length<2||Object.entries(S.comps).some(([i,c])=>i!==id&&norm(c.name)===norm(v))){$('#rn-e').textContent='Název je prázdný nebo už existuje.';return}await safe(()=>S.db.doc('companies/'+id).update({name:v}));$('#dlg').close()}});
+  b.querySelectorAll('[data-pa]').forEach(x=>x.onclick=async()=>{const p=S.props[x.dataset.pa];const ex=Object.entries(S.comps).find(([,c])=>norm(c.name)===norm(p.name));let cid=ex?.[0];if(!cid){cid='c'+Date.now().toString(36);await safe(()=>S.db.doc('companies/'+cid).set({name:p.name,active:true,createdAt:new Date().toISOString()}))}await safe(()=>S.db.doc('proposals/'+x.dataset.pa).update({status:'approved',companyId:cid}))});
+  b.querySelectorAll('[data-pr]').forEach(x=>x.onclick=()=>safe(()=>S.db.doc('proposals/'+x.dataset.pr).update({status:'rejected'})));
+  if($('#sf'))$('#sf').onsubmit=async e=>{e.preventDefault();const m=Math.max(1,Math.min(365,+$('#s-max').value||90));await safe(()=>S.db.doc('config/s').set({maxDays:m,adminEmail:$('#s-mail').value.trim(),phone:$('#s-ph').value.trim(),notice:$('#s-no').value.trim()}));$('#s-ok').textContent='Uloženo.'};
+}
+async function safe(fn){try{await fn()}catch(e){dlg('Akce se nezdařila',`<p>${esc(e?.code==='invalid_argument'?'Na tuto akci nemáte oprávnění.':e?.message||'Zkuste to znovu.')}</p>`)}}
+async function addCompany(name){const v=String(name).trim(),er=$('#c-err');if(v.length<2){er.textContent='Zadejte název.';return}if(Object.values(S.comps).some(c=>norm(c.name)===norm(v))){er.textContent='Firma už existuje.';return}er.textContent='';await safe(()=>S.db.doc('companies/c'+Date.now().toString(36)).set({name:v,active:true,createdAt:new Date().toISOString()}))}
+async function addBlock(){
+  const er=$('#b-err');er.hidden=true;const cr=[...document.querySelectorAll('[name=bc]:checked')].map(x=>+x.value),from=$('#b-from').value,to=$('#b-to').value,s=+$('#b-s').value,e=+$('#b-e').value,reason=$('#b-r').value.trim();
+  const bad=[];if(!cr.length)bad.push('vyberte jeřáb');if(!from||!to||to<from)bad.push('období');if(e<=s)bad.push('hodiny');if(!reason)bad.push('důvod');if(from&&to&&to>addD(from,92))bad.push('nejvýše 93 dní');
+  if(bad.length){er.textContent='Zkontrolujte: '+bad.join(', ')+'.';er.hidden=false;return}
+  const q=await S.db.collection('slots').where('date','>=',from).where('date','<=',to).get();
+  const conf=q.docs.filter(d=>{const x=d.data();return active(d.id)&&cr.includes(x.crane)&&x.start<e&&x.end>s}).map(d=>d.data().no);
+  if(conf.length){er.textContent='Blokace koliduje s rezervacemi: '+conf.join(', ')+'. Nejprve je zrušte nebo zvolte jiný čas.';er.hidden=false;return}
+  await safe(()=>S.db.doc('blocks/b'+Date.now().toString(36)).set({cranes:cr,from,to,start:s,end:e,reason,createdAt:new Date().toISOString()}));
+  $('#b-r').value='';
+}
+function dlg(t,html){$('#dlg-t').textContent=t;$('#dlg-b').innerHTML=html;const d=$('#dlg');if(!d.open)d.showModal()}
+$('#dlg-x').onclick=()=>$('#dlg').close();
+function showRes(id){const s=S.slots[id];if(!s)return;const d=det(id),st=status(id),dc=S.dec[id];
+  dlg('Rezervace '+s.no,`<dl><dt>Stav</dt><dd>${tag(st)}</dd><dt>Termín</dt><dd>${esc(fmtD(s.date))}, ${hh(s.start)}–${hh(s.end)}</dd><dt>Jeřáb</dt><dd>Jeřáb ${s.crane}</dd>${d?`<dt>Firma</dt><dd>${esc(d.company)}${d.newCompany?' (nová – čeká na schválení)':''}</dd><dt>Kontaktní osoba</dt><dd>${esc(d.person)}</dd><dt>Telefon</dt><dd>${esc(d.phone)}</dd><dt>E-mail</dt><dd>${esc(d.email)}</dd><dt>Stavba</dt><dd>${esc(d.site)}</dd><dt>Poznámka</dt><dd>${esc(d.note||'–')}</dd>`:'<dt>Údaje</dt><dd>Nejsou dostupné</dd>'}<dt>Vytvořeno</dt><dd>${esc(fmtTs(s.createdAt))}</dd>${dc?.msg?`<dt>Zpráva zákazníkovi</dt><dd>${esc(dc.msg)}</dd>`:''}</dl>
+  <div class="f"><label for="an">Interní poznámka</label><textarea id="an">${esc(S.notes[id]?.text||'')}</textarea></div><div class="acts"><button class="sm blk" id="an-s">Uložit poznámku</button>${acts(id,st)}</div>`);
+  $('#an-s').onclick=async()=>{await safe(()=>S.db.doc('admin/m/notes/'+id).set({text:$('#an').value.trim()}));$('#an-s').textContent='Uloženo'};
+  bindActs($('#dlg-b'));
+}
+function askDecision(id,to){const s=S.slots[id],lab={approved:'Schválit',rejected:'Zamítnout',cancelled:'Zrušit'}[to];
+  dlg(`${lab} rezervaci ${s.no}`,`<p>${esc(fmtD(s.date))}, ${hh(s.start)}–${hh(s.end)}, jeřáb ${s.crane}</p><div class="f"><label for="dm">Zpráva zákazníkovi ${to==='approved'?'(nepovinná)':'*'}</label><textarea id="dm"></textarea></div><p id="dm-e" style="color:var(--red)"></p><button class="pri" id="dm-ok">${lab} a zaznamenat e-mail</button>`);
+  $('#dm-ok').onclick=async()=>{const msg=$('#dm').value.trim();if(to!=='approved'&&!msg){$('#dm-e').textContent='Napište zákazníkovi důvod.';return}
+    const from=status(id);if(!(from==='pending'||(from==='approved'&&to==='cancelled'))){$('#dm-e').textContent='Tento přechod stavu není povolen.';return}
+    const b=$('#dm-ok');b.disabled=true;const now=new Date().toISOString(),d=det(id),type={approved:'schvaleni',rejected:'zamitnuti',cancelled:'zruseni'}[to];
+    try{await S.db.doc('decisions/'+id).set({status:to,msg,at:now,from});
+      if(d)await S.db.doc('admin/m/log/'+id+'-'+to).set({type,to:d.email,subject:SUBJ[type],body:mailBody(type,s,d,msg),at:now,resId:id});
+      $('#dlg').close()}catch(e){b.disabled=false;$('#dm-e').textContent=e?.code==='invalid_argument'?'Na tuto akci nemáte oprávnění.':'Nepodařilo se uložit.'}};
+}
+
+/* ---------- Směrování a data ---------- */
+function route(){const r=(location.hash||'#kalendar').slice(1);return ['kalendar','rezervace',...SUBS.map(s=>s[0])].includes(r)?r:'kalendar'}
+function render(){const r=route();
+  document.querySelectorAll('#nav a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+r||(r.startsWith('admin')&&a.getAttribute('href')==='#admin')));
+  const H={kalendar:['Volné termíny jeřábů','4 jeřáby, každý den 6:00–22:00 po hodinách. Vyberte volný termín a odešlete žádost, kterou potvrdí dispečer.'],rezervace:['Rezervace jeřábu','Vyplňte termín a údaje. Termín se po odeslání předběžně zablokuje až do schválení.']}[r]||['Administrace','Schvalování rezervací, blokace jeřábů, firmy a záznam e-mailů.'];
+  $('#hero h1').textContent=H[0];$('#hero p').textContent=H[1];
+  if(r==='kalendar')pageCal();else if(r==='rezervace')pageRes();else pageAdmin(r);}
+function live(){const r=route();if(r==='kalendar'){const b=$('#main .note');refreshCal()}else if(r==='rezervace'){V.formHint?.()}else refreshAdmin(r,false)}
+addEventListener('hashchange',()=>{scrollTo(0,0);render()});
+V.anchor=prague().date;render();
+
+let pend=0;const t10=setTimeout(()=>{if(!S.ready){S.stale=true;if(route()==="kalendar")render()}},10000);
+function sub(ref,fn){pend++;let first=true;return ref.onSnapshot(snap=>{fn(snap);rebuild();if(first&&!snap.metadata.fromCache){first=false;if(--pend<=0){S.ready=true;clearTimeout(t10)}}live()},()=>{if(first){first=false;--pend}})}
+const toMap=snap=>Object.fromEntries(snap.docs.map(d=>[d.id,d.data()]));
+(async()=>{
+  const [db,user]=await Promise.all([claude.use('db'),claude.use('user')]);
+  S.db=db;S.user=user;
+  if(!db){S.dbMissing=true;clearTimeout(t10);render();return}
+  S.admin=(await user?.canEdit())??false;S.uid=(await user?.id())||null;
+  if(S.admin){const a=document.createElement('a');a.href='#admin';a.textContent='Administrace';$('#nav').append(a)}
+  sub(db.collection('slots'),s=>S.slots=toMap(s));
+  sub(db.collection('decisions'),s=>S.dec=toMap(s));
+  sub(db.collection('blocks'),s=>S.blocks=toMap(s));
+  sub(db.collection('companies'),s=>S.comps=toMap(s));
+  sub(db.collection('proposals'),s=>S.props=toMap(s));
+  sub(db.doc('config/s'),s=>S.cfg=s.exists?s.data():{});
+  if(S.admin){sub(db.collection('req'),s=>S.req=toMap(s));sub(db.collection('admin/m/notes'),s=>S.notes=toMap(s));sub(db.collection('admin/m/log'),s=>S.mail=toMap(s))}
+  else if(S.uid)sub(db.doc('req/'+S.uid),s=>S.req=s.exists?{[S.uid]:s.data()}:{});
+  render();
+})();
+setInterval(()=>{if(route()==='kalendar')refreshCal()},60000);
+}
+</script>
+</body>
+</html>
