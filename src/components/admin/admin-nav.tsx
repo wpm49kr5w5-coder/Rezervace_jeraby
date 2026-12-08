@@ -1,6 +1,6 @@
 "use client";
 
-import { Building2, CalendarDays, ClipboardList, History, LayoutDashboard, Settings } from "lucide-react";
+import { Building2, CalendarDays, ClipboardList, FileSpreadsheet, History, LayoutDashboard, Settings } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
@@ -10,6 +10,7 @@ const ITEMS = [
   { href: "/admin/rezervace", label: "Rezervace", icon: ClipboardList },
   { href: "/admin/kalendar", label: "Kalendář", icon: CalendarDays },
   { href: "/admin/firmy", label: "Firmy", icon: Building2 },
+  { href: "/admin/vyuctovani", label: "Vyúčtování", icon: FileSpreadsheet },
   { href: "/admin/nastaveni", label: "Nastavení", icon: Settings },
   { href: "/admin/audit", label: "Audit", icon: History },
 ];

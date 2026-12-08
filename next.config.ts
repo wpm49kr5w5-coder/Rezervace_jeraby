@@ -13,6 +13,11 @@ const nextConfig: NextConfig = {
   // Aplikace je plně dynamická (živá dostupnost, přihlášení) – Cache Components nepoužíváme.
   cacheComponents: false,
   poweredByHeader: false,
+  // PDF export (vyúčtování): pdfkit čte svá data ze souborů, písma s diakritikou přibalíme k funkci
+  serverExternalPackages: ["pdfkit"],
+  outputFileTracingIncludes: {
+    "/api/admin/export": ["./assets/fonts/*.ttf"],
+  },
   turbopack: {
     rules: {
       "*.css": {

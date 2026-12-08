@@ -196,12 +196,35 @@ await page.goto(`${BASE}/admin/audit`);
 const audit = await page.locator("tbody").innerText();
 check("Audit obsahuje operace administrátora", audit.includes("admin@example.cz") && audit.includes("Blokace") && audit.includes("Nastavení"));
 
+// ---- vyúčtování (měsíční export) ----
+{
+  const { rows: ap } = await db.query("select to_char(date,'YYYY-MM') m, company_name, company_id from reservations where status='approved' order by date limit 1");
+  check("Pro vyúčtování existuje schválená rezervace", ap.length === 1);
+  const mo = ap[0].m;
+  await page.goto(`${BASE}/admin/vyuctovani?mesic=${mo}`);
+  const txt = await page.locator("main").innerText();
+  check("Vyúčtování zobrazuje souhrn a firmu", /Souhrn/i.test(txt) && txt.includes(ap[0].company_name), mo);
+  await page.screenshot({ path: `${OUT}/16-vyuctovani.png`, fullPage: true });
+  const res = await page.request.get(`${BASE}/api/admin/export?mesic=${mo}`);
+  const buf = await res.body();
+  check("Export PDF (všechny firmy)", res.status() === 200 && res.headers()["content-type"] === "application/pdf" && buf.subarray(0, 4).toString() === "%PDF" && buf.length > 2000, `${res.status()} ${buf.length}`);
+  (await import("node:fs")).writeFileSync(`${OUT}/vyuctovani.pdf`, buf);
+  if (ap[0].company_id) {
+    const r2 = await page.request.get(`${BASE}/api/admin/export?mesic=${mo}&firma=${ap[0].company_id}`);
+    check("Export PDF filtrovaný na firmu", r2.status() === 200 && /filename="vyuctovani-jerabu-.*\.pdf"/.test(r2.headers()["content-disposition"] ?? ""), r2.headers()["content-disposition"]);
+  }
+}
+
 // ---- odhlášení ----
 await page.goto(`${BASE}/admin`);
 await page.getByRole("button", { name: "Odhlásit" }).last().click();
 await page.waitForURL(/admin\/login/, { waitUntil: "commit" });
 await page.goto(`${BASE}/admin/firmy`);
 check("Po odhlášení není administrace přístupná", page.url().includes("/admin/login"));
+{
+  const r = await page.request.get(`${BASE}/api/admin/export`);
+  check("Export bez přihlášení odmítnut", r.status() === 401, String(r.status()));
+}
 
 // ---- mobil ----
 const m = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
