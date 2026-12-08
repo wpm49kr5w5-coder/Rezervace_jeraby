@@ -164,9 +164,10 @@ export function renderEmail(type: EmailType, r: EmailReservationData, ctx: Email
             p("děkujeme za vaši žádost. <strong>Rezervace zatím není potvrzená</strong> – čeká na schválení provozovatelem. Termín je pro vás po tuto dobu dočasně blokován.") +
             table(data) +
             p("O schválení nebo zamítnutí vás budeme informovat dalším e-mailem.") +
+            p("V příloze zasíláme <strong>Podmínky rezervace jeřábů</strong>. Prosíme, seznamte se s nimi – rezervace je po potvrzení závazná.") +
             p(contactLine),
         ),
-        text: `Dobrý den, ${r.contact_person},\n\nděkujeme za vaši žádost. Rezervace zatím NENÍ potvrzená – čeká na schválení provozovatelem.\n\n${textRows(data)}\n\nO výsledku vás budeme informovat dalším e-mailem.\n${contactText}${textFooter(ctx)}`,
+        text: `Dobrý den, ${r.contact_person},\n\nděkujeme za vaši žádost. Rezervace zatím NENÍ potvrzená – čeká na schválení provozovatelem.\n\n${textRows(data)}\n\nO výsledku vás budeme informovat dalším e-mailem.\n\nV příloze zasíláme Podmínky rezervace jeřábů. Rezervace je po potvrzení závazná.\n${contactText}${textFooter(ctx)}`,
       };
     }
     case "customer_approved": {
@@ -182,9 +183,10 @@ export function renderEmail(type: EmailType, r: EmailReservationData, ctx: Email
             p("vaše rezervace jeřábu byla <strong>schválena</strong>. Níže najdete její shrnutí.") +
             table(data) +
             msgBlock +
+            p("Rezervace je nyní <strong>závazná</strong>. V příloze opětovně zasíláme Podmínky rezervace jeřábů – připomínáme zejména podmínky zrušení a navádění jeřábu.") +
             p(contactLine),
         ),
-        text: `Dobrý den, ${r.contact_person},\n\nvaše rezervace jeřábu byla SCHVÁLENA.\n\n${textRows(data)}\n${msgText}\n${contactText}${textFooter(ctx)}`,
+        text: `Dobrý den, ${r.contact_person},\n\nvaše rezervace jeřábu byla SCHVÁLENA.\n\n${textRows(data)}\n${msgText}\nRezervace je nyní závazná. V příloze opětovně zasíláme Podmínky rezervace jeřábů.\n${contactText}${textFooter(ctx)}`,
       };
     }
     case "customer_rejected": {

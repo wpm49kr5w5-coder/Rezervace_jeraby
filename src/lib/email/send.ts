@@ -6,6 +6,10 @@ import { createServiceClient } from "@/lib/supabase/admin";
 import { timeToHour } from "@/lib/time";
 import nodemailer, { type Transporter } from "nodemailer";
 import { renderEmail, type EmailReservationData } from "./templates";
+import { TERMS_PDF_BASE64, TERMS_PDF_FILENAME } from "./terms-pdf";
+
+/** E-maily, ke kterým se přikládají Podmínky rezervace jeřábů (PDF). */
+const TERMS_EMAILS: ReadonlySet<EmailType> = new Set<EmailType>(["customer_received", "customer_approved"]);
 
 const RESEND_URL = "https://api.resend.com/emails";
 
@@ -22,6 +26,7 @@ type MailOpts = {
   text: string;
   replyTo?: string;
   idempotencyKey: string;
+  attachTerms?: boolean;
 };
 
 let gmailTransport: Transporter | null = null;
@@ -47,6 +52,9 @@ async function sendViaGmail(opts: MailOpts): Promise<{ id?: string; error?: stri
       text: opts.text,
       replyTo: opts.replyTo,
       headers: { "X-Entity-Ref-ID": opts.idempotencyKey },
+      attachments: opts.attachTerms
+        ? [{ filename: TERMS_PDF_FILENAME, content: TERMS_PDF_BASE64, encoding: "base64", contentType: "application/pdf" }]
+        : undefined,
     });
     return { id: info.messageId };
   } catch (e) {
@@ -77,6 +85,7 @@ async function sendViaResend(opts: MailOpts): Promise<{ id?: string; error?: str
         html: opts.html,
         text: opts.text,
         ...(opts.replyTo ? { reply_to: opts.replyTo } : {}),
+        ...(opts.attachTerms ? { attachments: [{ filename: TERMS_PDF_FILENAME, content: TERMS_PDF_BASE64 }] } : {}),
       }),
       signal: AbortSignal.timeout(10_000),
     });
@@ -174,6 +183,7 @@ export async function sendReservationEmail(
           text: rendered.text,
           replyTo: isAdminMail ? r.email : serverEnv.emailReplyTo || s?.contact_email || undefined,
           idempotencyKey: `${id ?? r.id}-${type}-${attempts + 1}`,
+          attachTerms: TERMS_EMAILS.has(type),
         })
       : { error: "Není nastaven příjemce (e-mail administrátora v Nastavení)." };
 

@@ -62,7 +62,7 @@ export function StatusActions({ id, status, compact = false }: { id: string; sta
     <>
       <div className="flex flex-wrap gap-2">
         {allowed.map((t) =>
-          compact && t === "cancelled" ? null : (
+          compact && t === "cancelled" && status === "pending" ? null : (
             <Button key={t} size="sm" variant={META[t].variant} onClick={() => setTarget(t)}>
               {icon[t]} {META[t].button}
             </Button>
@@ -71,7 +71,14 @@ export function StatusActions({ id, status, compact = false }: { id: string; sta
       </div>
       <Dialog open={!!target} onOpenChange={(o) => !o && setTarget(null)}>
         {target && (
-          <DialogContent title={META[target].title} description={META[target].desc}>
+          <DialogContent
+            title={target === "cancelled" && status === "approved" ? "Zrušit schválenou rezervaci" : META[target].title}
+            description={
+              target === "cancelled" && status === "approved"
+                ? "Rezervace byla již schválena. Po zrušení se termín ihned uvolní pro další zájemce a zákazník obdrží e-mail o zrušení."
+                : META[target].desc
+            }
+          >
             <Field label="Zpráva zákazníkovi" htmlFor="msg">
               <Textarea id="msg" value={message} onChange={(e) => setMessage(e.target.value)} placeholder={META[target].placeholder} maxLength={2000} />
             </Field>

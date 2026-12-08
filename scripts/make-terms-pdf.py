@@ -65,3 +65,12 @@ t.setStyle(TableStyle([
 ]))
 story += [t, Spacer(1, 6), P("Ceny jsou uvedeny v Kč bez DPH.", small)]
 doc.build(story)
+
+# Vložená kopie pro přílohu e-mailu (funguje i na serverless bez přístupu k public/)
+import base64
+with open("public/podminky-rezervace.pdf", "rb") as fh:
+    b64 = base64.b64encode(fh.read()).decode()
+with open("src/lib/email/terms-pdf.ts", "w") as fh:
+    fh.write("// Vygenerováno skriptem scripts/make-terms-pdf.py – neupravujte ručně.\n")
+    fh.write("export const TERMS_PDF_FILENAME = \"Podminky-rezervace-jerabu.pdf\";\n")
+    fh.write(f"export const TERMS_PDF_BASE64 =\n  \"{b64}\";\n")
