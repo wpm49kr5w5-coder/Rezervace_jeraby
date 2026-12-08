@@ -46,7 +46,7 @@ story = [
     P("3. Porušení podmínek navádění", h2),
     P("3.1 V případě porušení čl. 2 bude obsluha jeřábu instruována k přerušení prací a manipulace s břemeny. Práce budou obnoveny až po převzetí navádění oprávněnou osobou."),
     P("3.2 Doba přerušení se započítává do rezervované doby a uživateli se nevrací."),
-    P("4. Ceny dle Všeobecných smluvních podmínek (VSP)", h2),
+    P("4. Ceny pronájmu jeřábnických prací", h2),
 ]
 rows = [["Jeřáb", "Položka", "MJ", "Množství", "Cena za MJ"],
         ["J1", "hodinový nájem jeřábu Liebherr 200EC-H10", "hod", "1", "1 024,40 Kč"],
