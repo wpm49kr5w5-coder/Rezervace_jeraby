@@ -129,6 +129,9 @@ const p = (s: string) => `<p style="margin:0 0 12px;font-size:15px;line-height:1
 export function renderEmail(type: EmailType, r: EmailReservationData, ctx: EmailContext): RenderedEmail {
   const contactLine = `V případě dotazů nás kontaktujte${ctx.operatorPhone ? ` na telefonu ${escapeHtml(ctx.operatorPhone)}` : ""}${ctx.operatorEmail ? ` nebo e-mailem ${escapeHtml(ctx.operatorEmail)}` : ""}.`;
   const contactText = `V případě dotazů nás kontaktujte${ctx.operatorPhone ? ` na telefonu ${ctx.operatorPhone}` : ""}${ctx.operatorEmail ? ` nebo e-mailem ${ctx.operatorEmail}` : ""}.`;
+  const cancelWays = [ctx.operatorPhone ? `telefonicky na čísle ${ctx.operatorPhone}` : "", ctx.operatorEmail ? `e-mailem na adresu ${ctx.operatorEmail}` : ""].filter(Boolean).join(" nebo ");
+  const cancelText = `Rezervaci lze zrušit pouze ${cancelWays || "telefonicky nebo e-mailem u provozovatele"}, a to nejpozději 1 den (24 hodin) před jejím začátkem.`;
+  const cancelLine = escapeHtml(cancelText);
   const msgBlock = r.decision_message
     ? `<div style="margin:16px 0;padding:14px 16px;background:#f6f6f6;border-left:4px solid ${BLACK};font-size:15px;line-height:1.6;"><strong>Zpráva od provozovatele:</strong><br>${nl2br(r.decision_message)}</div>`
     : "";
@@ -165,9 +168,10 @@ export function renderEmail(type: EmailType, r: EmailReservationData, ctx: Email
             table(data) +
             p("O schválení nebo zamítnutí vás budeme informovat dalším e-mailem.") +
             p("V příloze zasíláme <strong>Podmínky rezervace jeřábů</strong>. Prosíme, seznamte se s nimi – rezervace je po potvrzení závazná.") +
+            p(cancelLine) +
             p(contactLine),
         ),
-        text: `Dobrý den, ${r.contact_person},\n\nděkujeme za vaši žádost. Rezervace zatím NENÍ potvrzená – čeká na schválení provozovatelem.\n\n${textRows(data)}\n\nO výsledku vás budeme informovat dalším e-mailem.\n\nV příloze zasíláme Podmínky rezervace jeřábů. Rezervace je po potvrzení závazná.\n${contactText}${textFooter(ctx)}`,
+        text: `Dobrý den, ${r.contact_person},\n\nděkujeme za vaši žádost. Rezervace zatím NENÍ potvrzená – čeká na schválení provozovatelem.\n\n${textRows(data)}\n\nO výsledku vás budeme informovat dalším e-mailem.\n\nV příloze zasíláme Podmínky rezervace jeřábů. Rezervace je po potvrzení závazná.\n${cancelText}\n${contactText}${textFooter(ctx)}`,
       };
     }
     case "customer_approved": {
@@ -184,9 +188,10 @@ export function renderEmail(type: EmailType, r: EmailReservationData, ctx: Email
             table(data) +
             msgBlock +
             p("Rezervace je nyní <strong>závazná</strong>. V příloze opětovně zasíláme Podmínky rezervace jeřábů – připomínáme zejména podmínky zrušení a navádění jeřábu.") +
+            p(`<strong>${cancelLine}</strong>`) +
             p(contactLine),
         ),
-        text: `Dobrý den, ${r.contact_person},\n\nvaše rezervace jeřábu byla SCHVÁLENA.\n\n${textRows(data)}\n${msgText}\nRezervace je nyní závazná. V příloze opětovně zasíláme Podmínky rezervace jeřábů.\n${contactText}${textFooter(ctx)}`,
+        text: `Dobrý den, ${r.contact_person},\n\nvaše rezervace jeřábu byla SCHVÁLENA.\n\n${textRows(data)}\n${msgText}\nRezervace je nyní závazná. V příloze opětovně zasíláme Podmínky rezervace jeřábů.\n${cancelText}\n${contactText}${textFooter(ctx)}`,
       };
     }
     case "customer_rejected": {
