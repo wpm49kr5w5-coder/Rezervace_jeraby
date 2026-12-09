@@ -5,6 +5,7 @@ import { EmailLogTable } from "@/components/admin/email-log-table";
 import { PageHeader } from "@/components/admin/page-header";
 import { ReservationForm } from "@/components/admin/reservation-form";
 import { StatusActions } from "@/components/admin/status-actions";
+import { WhatsAppSendButton } from "@/components/admin/whatsapp-send";
 import { StatusBadge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { STATUS_LABELS, type ReservationStatus } from "@/lib/constants";
@@ -13,6 +14,7 @@ import { formatDateLong, formatDateTime, rangeLabel, timeToHour } from "@/lib/ti
 import type { AuditEntry, Crane, EmailLog, Reservation } from "@/lib/types";
 
 export const metadata = { title: "Detail rezervace" };
+export const maxDuration = 60;
 
 export default async function ReservationDetailPage({ params }: PageProps<"/admin/rezervace/[id]">) {
   const { id } = await params;
@@ -90,6 +92,11 @@ export default async function ReservationDetailPage({ params }: PageProps<"/admi
                   </div>
                 ))}
               </dl>
+              {res.status === "approved" && (
+                <div className="mt-5 flex justify-end">
+                  <WhatsAppSendButton id={res.id} />
+                </div>
+              )}
             </CardContent>
           </Card>
 

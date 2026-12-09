@@ -62,25 +62,69 @@ export function approvedMessage(r: {
   return lines.join("\n");
 }
 
+type Row = Record<string, unknown> & { cranes: { name: string } | null };
+
+function messageFromRow(r: Row): string {
+  return approvedMessage({
+    reservation_number: String(r.reservation_number),
+    crane_name: r.cranes?.name ?? `Jeřáb ${r.crane_id}`,
+    date: String(r.date),
+    start_hour: timeToHour(String(r.start_time)),
+    end_hour: timeToHour(String(r.end_time)),
+    company_name: String(r.company_name ?? ""),
+    contact_person: String(r.contact_person ?? ""),
+    phone: String(r.phone ?? ""),
+    customer_note: String(r.customer_note ?? ""),
+  });
+}
+
+/** Odešle zprávu pro jednu schválenou rezervaci (tlačítko v detailu). */
+export async function sendApprovedWhatsApp(reservationId: string): Promise<{ ok: boolean; error?: string }> {
+  const db = createServiceClient();
+  const { data: r } = await db.from("reservations").select("*, cranes(name)").eq("id", reservationId).single();
+  if (!r) return { ok: false, error: "Rezervace nenalezena." };
+  if (r.status !== "approved") return { ok: false, error: "Na WhatsApp lze poslat jen schválenou rezervaci." };
+  return sendWhatsApp(messageFromRow(r as Row));
+}
+
+/** Schválené rezervace od dneška dál (pro hromadné odeslání). */
+export async function upcomingApproved(today: string): Promise<Row[]> {
+  const db = createServiceClient();
+  const { data } = await db
+    .from("reservations")
+    .select("*, cranes(name)")
+    .eq("status", "approved")
+    .gte("date", today)
+    .order("date")
+    .order("start_time")
+    .limit(200);
+  return (data ?? []) as Row[];
+}
+
+export async function sendUpcomingApproved(today: string): Promise<{ sent: number; failed: number; error?: string }> {
+  const rows = await upcomingApproved(today);
+  let sent = 0;
+  let failed = 0;
+  let error: string | undefined;
+  for (const [i, r] of rows.entries()) {
+    if (i > 0) await new Promise((ok) => setTimeout(ok, 3000)); // CallMeBot nemá rád rychlé dávky
+    const res = await sendWhatsApp(messageFromRow(r));
+    if (res.ok) sent++;
+    else {
+      failed++;
+      error = res.error;
+    }
+  }
+  return { sent, failed, error };
+}
+
 export async function notifyApprovedOnWhatsApp(reservationId: string): Promise<void> {
   if (!serverEnv.callmebotPhone || !serverEnv.callmebotApiKey) return;
   try {
     const db = createServiceClient();
     const { data: r } = await db.from("reservations").select("*, cranes(name)").eq("id", reservationId).single();
     if (!r || r.status !== "approved") return;
-    await sendWhatsApp(
-      approvedMessage({
-        reservation_number: r.reservation_number,
-        crane_name: (r.cranes as { name: string } | null)?.name ?? `Jeřáb ${r.crane_id}`,
-        date: r.date,
-        start_hour: timeToHour(r.start_time),
-        end_hour: timeToHour(r.end_time),
-        company_name: r.company_name,
-        contact_person: r.contact_person,
-        phone: r.phone,
-        customer_note: r.customer_note ?? "",
-      }),
-    );
+    await sendWhatsApp(messageFromRow(r as Row));
   } catch (e) {
     console.error("[whatsapp] notifikace selhala:", (e as Error).message);
   }

@@ -5,7 +5,8 @@ import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/auth";
 import type { EmailType, ReservationStatus } from "@/lib/constants";
 import { sendReservationEmail, STATUS_EMAIL } from "@/lib/email/send";
-import { notifyApprovedOnWhatsApp, sendWhatsApp } from "@/lib/notify/whatsapp";
+import { notifyApprovedOnWhatsApp, sendApprovedWhatsApp, sendUpcomingApproved, sendWhatsApp } from "@/lib/notify/whatsapp";
+import { pragueNow } from "@/lib/time";
 import { after } from "next/server";
 import { dbErrorMessage } from "@/lib/errors";
 import { clientIp, rateLimit } from "@/lib/request";
@@ -292,4 +293,18 @@ export async function testWhatsAppAction(): Promise<ActionResult> {
     "*Rezervace jeřábů* – zkušební zpráva ✅\nUpozornění na potvrzené rezervace funguje.",
   );
   return r.ok ? { ok: true, message: `CallMeBot přijal zprávu: ${r.reply}` } : { ok: false, error: `Odeslání selhalo: ${r.error}` };
+}
+
+export async function sendReservationWhatsAppAction(id: string): Promise<ActionResult> {
+  await requireAdmin();
+  const r = await sendApprovedWhatsApp(id);
+  return r.ok ? { ok: true, message: "Zpráva byla odeslána na WhatsApp." } : { ok: false, error: `Odeslání selhalo: ${r.error}` };
+}
+
+export async function sendUpcomingWhatsAppAction(): Promise<ActionResult> {
+  await requireAdmin();
+  const r = await sendUpcomingApproved(pragueNow().date);
+  if (r.sent === 0 && r.failed === 0) return { ok: true, message: "Žádné budoucí schválené rezervace k odeslání." };
+  if (r.failed) return { ok: false, error: `Odesláno ${r.sent}, selhalo ${r.failed} (${r.error}).` };
+  return { ok: true, message: `Odesláno ${r.sent} zpráv na WhatsApp.` };
 }
