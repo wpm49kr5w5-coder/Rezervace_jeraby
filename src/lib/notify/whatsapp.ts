@@ -8,7 +8,7 @@ import { formatDateLong, rangeLabel, timeToHour } from "@/lib/time";
  * Konfigurace: CALLMEBOT_PHONE (např. +420777123456) a CALLMEBOT_APIKEY.
  * Nikdy nevyhazuje výjimku – chyba se jen zapíše do logu.
  */
-export async function sendWhatsApp(text: string): Promise<{ ok: boolean; error?: string }> {
+export async function sendWhatsApp(text: string): Promise<{ ok: boolean; error?: string; reply?: string }> {
   const { callmebotPhone: phone, callmebotApiKey: apikey } = serverEnv;
   if (!phone || !apikey) return { ok: false, error: "CallMeBot není nastaven." };
   const url =
@@ -16,12 +16,19 @@ export async function sendWhatsApp(text: string): Promise<{ ok: boolean; error?:
     new URLSearchParams({ phone, text, apikey }).toString();
   try {
     const res = await fetch(url, { signal: AbortSignal.timeout(15_000), cache: "no-store" });
-    const body = await res.text();
-    if (!res.ok || /error|invalid|not\s+allowed/i.test(body.slice(0, 500))) {
-      console.error("[whatsapp] CallMeBot odpověď:", res.status, body.replace(/apikey=\S+/gi, "").slice(0, 300));
-      return { ok: false, error: `CallMeBot ${res.status}` };
+    const raw = await res.text();
+    const reply = raw
+      .replace(/<[^>]*>/g, " ")
+      .replace(/&nbsp;/g, " ")
+      .replace(/apikey=\S+/gi, "")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 300);
+    console.log("[whatsapp] CallMeBot", res.status, reply);
+    if (!res.ok || !/queued|sent|odesl/i.test(reply)) {
+      return { ok: false, error: `CallMeBot ${res.status}: ${reply || "prázdná odpověď"}`, reply };
     }
-    return { ok: true };
+    return { ok: true, reply };
   } catch (e) {
     console.error("[whatsapp] odeslání selhalo:", (e as Error).message);
     return { ok: false, error: (e as Error).message };

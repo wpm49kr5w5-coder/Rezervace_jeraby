@@ -291,5 +291,5 @@ export async function testWhatsAppAction(): Promise<ActionResult> {
   const r = await sendWhatsApp(
     "*Rezervace jeřábů* – zkušební zpráva ✅\nUpozornění na potvrzené rezervace funguje.",
   );
-  return r.ok ? { ok: true, message: "Zkušební zpráva byla odeslána na WhatsApp." } : { ok: false, error: `Odeslání selhalo: ${r.error}` };
+  return r.ok ? { ok: true, message: `CallMeBot přijal zprávu: ${r.reply}` } : { ok: false, error: `Odeslání selhalo: ${r.error}` };
 }
