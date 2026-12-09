@@ -64,3 +64,14 @@ Bez ověřené domény Resend dovolí posílat jen na vlastní e-mail účtu –
 Nová verze = push do hlavní větve (Vercel nasadí automaticky). Nové SQL migrace přidávejte jako další
 soubory do `supabase/migrations/` a spouštějte **před** nasazením kódu, který je potřebuje
 (`npx supabase db push` nebo SQL Editor).
+
+## WhatsApp upozornění (CallMeBot)
+
+Při schválení rezervace aplikace pošle zprávu na WhatsApp jednoho čísla.
+
+1. Uložte do telefonu kontakt **+34 610 39 84 97**.
+2. Pošlete mu na WhatsApp zprávu `I allow callmebot to send me messages`.
+3. Bot odpoví API klíčem.
+4. Ve Vercelu (Settings → Environment Variables) přidejte `CALLMEBOT_PHONE` (např. `+420777123456`) a `CALLMEBOT_APIKEY` (jako Sensitive) a udělejte Redeploy.
+
+Bez těchto proměnných se nic neposílá. CallMeBot neumí posílat do skupin.

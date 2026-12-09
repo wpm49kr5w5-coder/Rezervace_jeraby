@@ -5,6 +5,8 @@ import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/auth";
 import type { EmailType, ReservationStatus } from "@/lib/constants";
 import { sendReservationEmail, STATUS_EMAIL } from "@/lib/email/send";
+import { notifyApprovedOnWhatsApp } from "@/lib/notify/whatsapp";
+import { after } from "next/server";
 import { dbErrorMessage } from "@/lib/errors";
 import { clientIp, rateLimit } from "@/lib/request";
 import { createClient } from "@/lib/supabase/server";
@@ -81,6 +83,7 @@ export async function setReservationStatusAction(
     const r = await sendReservationEmail(id, type);
     mailNote = r.ok ? " E-mail zákazníkovi byl odeslán." : ` E-mail se nepodařilo odeslat (${r.error}). Lze jej odeslat znovu.`;
   }
+  if (status === "approved") after(() => notifyApprovedOnWhatsApp(id));
   const label = { approved: "schválena", rejected: "zamítnuta", cancelled: "zrušena", pending: "vrácena" }[status];
   return done(`Rezervace byla ${label}.${mailNote}`);
 }
