@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/auth";
 import type { EmailType, ReservationStatus } from "@/lib/constants";
 import { sendReservationEmail, STATUS_EMAIL } from "@/lib/email/send";
-import { notifyApprovedOnWhatsApp } from "@/lib/notify/whatsapp";
+import { notifyApprovedOnWhatsApp, sendWhatsApp } from "@/lib/notify/whatsapp";
 import { after } from "next/server";
 import { dbErrorMessage } from "@/lib/errors";
 import { clientIp, rateLimit } from "@/lib/request";
@@ -282,4 +282,14 @@ export async function saveCraneAction(
     .eq("id", id);
   if (error) return { ok: false, error: dbErrorMessage(error) };
   return done("Jeřáb uložen.");
+}
+
+/* ------------------------------ WhatsApp ------------------------------ */
+
+export async function testWhatsAppAction(): Promise<ActionResult> {
+  await requireAdmin();
+  const r = await sendWhatsApp(
+    "*Rezervace jeřábů* – zkušební zpráva ✅\nUpozornění na potvrzené rezervace funguje.",
+  );
+  return r.ok ? { ok: true, message: "Zkušební zpráva byla odeslána na WhatsApp." } : { ok: false, error: `Odeslání selhalo: ${r.error}` };
 }

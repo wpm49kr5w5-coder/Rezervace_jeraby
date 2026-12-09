@@ -1,6 +1,8 @@
 import { PageHeader } from "@/components/admin/page-header";
 import { CraneRow, SettingsForm } from "@/components/admin/settings-form";
+import { WhatsAppTest } from "@/components/admin/whatsapp-test";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { serverEnv } from "@/lib/server-env";
 import { createClient } from "@/lib/supabase/server";
 import type { AppSettings, Crane } from "@/lib/types";
 
@@ -32,6 +34,14 @@ export default async function SettingsPage() {
               {((cranes ?? []) as Crane[]).map((c) => (
                 <CraneRow key={c.id} crane={c} />
               ))}
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader>
+              <CardTitle>WhatsApp upozornění</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <WhatsAppTest configured={!!(serverEnv.callmebotPhone && serverEnv.callmebotApiKey)} />
             </CardContent>
           </Card>
           <Card>
