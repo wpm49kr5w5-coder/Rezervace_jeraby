@@ -46,15 +46,19 @@ export function approvedMessage(r: {
   phone: string;
   customer_note: string;
 }): string {
+  const hours = r.end_hour - r.start_hour;
+  const crane = /^jeřáb/i.test(r.crane_name.trim()) ? r.crane_name.trim() : `Jeřáb ${r.crane_name.trim()}`;
   const lines = [
-    "*Rezervace jeřábu potvrzena* ✅",
-    `Číslo: ${r.reservation_number}`,
-    `Jeřáb: ${r.crane_name}`,
-    `Termín: ${formatDateLong(r.date)}, ${rangeLabel(r.start_hour, r.end_hour)}`,
-    `Firma: ${r.company_name}`,
+    `🏗️ *${crane.toUpperCase()}*`,
+    `📅 *${formatDateLong(r.date)}*`,
+    `🕗 *${rangeLabel(r.start_hour, r.end_hour)}* (${hours} h)`,
+    "",
+    `Firma: *${r.company_name}*`,
     `Kontakt: ${r.contact_person}, ${r.phone}`,
   ];
-  if (r.customer_note.trim()) lines.push(`Poznámka: ${r.customer_note.trim().slice(0, 300)}`);
+  const note = r.customer_note.replace(/\s+/g, " ").trim();
+  if (note) lines.push(`Poznámka: ${note.slice(0, 300)}`);
+  lines.push("", `Potvrzená rezervace ${r.reservation_number}`);
   return lines.join("\n");
 }
 
