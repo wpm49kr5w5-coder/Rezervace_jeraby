@@ -29,7 +29,7 @@ begin
   end if;
 
   select * into s from public.app_settings where id;
-  if not public.is_admin()
+  if not (public.is_admin() or new.source = 'admin')
      and (new.start_time::interval < make_interval(hours => s.open_hour)
           or new.end_time::interval > make_interval(hours => s.close_hour)) then
     raise exception 'OUTSIDE_OPERATING_HOURS' using errcode = 'P0001';
