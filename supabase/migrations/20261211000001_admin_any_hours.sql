@@ -1,4 +1,4 @@
--- Administrátor smí zadat rezervaci i mimo provozní dobu (libovolný čas).
+-- Administrátor smí zadat rezervaci na libovolný den a čas – i mimo provozní dobu a přes blokaci.
 -- Veřejné rezervace (service_role, ne admin) dál kontrolují provozní dobu.
 create or replace function public.reservations_validate()
 returns trigger
@@ -42,7 +42,7 @@ begin
 
   perform public.lock_crane_day(new.crane_id, new.date);
 
-  if exists (
+  if not (public.is_admin() or new.source = 'admin') and exists (
     select 1 from public.blocked_slots b
     where b.crane_id = new.crane_id
       and b.period && tsrange(new.date + new.start_time, new.date + new.end_time, '[)')

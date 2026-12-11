@@ -1219,7 +1219,7 @@ begin
 
   perform public.lock_crane_day(new.crane_id, new.date);
 
-  if exists (
+  if not (public.is_admin() or new.source = 'admin') and exists (
     select 1 from public.blocked_slots b
     where b.crane_id = new.crane_id
       and b.period && tsrange(new.date + new.start_time, new.date + new.end_time, '[)')
