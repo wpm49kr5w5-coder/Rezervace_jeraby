@@ -28,14 +28,15 @@ export interface ReservationFormValues {
 
 interface Props {
   cranes: Crane[];
-  openHour: number;
-  closeHour: number;
+  /** Provozní doba – formulář administrátora ji neomezuje. */
+  openHour?: number;
+  closeHour?: number;
   initial: ReservationFormValues;
   reservationId?: string;
   onDone?: (id?: string) => void;
 }
 
-export function ReservationForm({ cranes, openHour, closeHour, initial, reservationId, onDone }: Props) {
+export function ReservationForm({ cranes, initial, reservationId, onDone }: Props) {
   const router = useRouter();
   const [v, setV] = useState(initial);
   const [company, setCompany] = useState<CompanyValue>({
@@ -47,7 +48,8 @@ export function ReservationForm({ cranes, openHour, closeHour, initial, reservat
   const [notify, setNotify] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [pending, start] = useTransition();
-  const hours = hoursRange(openHour, closeHour);
+  // Administrátor může zadat libovolný čas (i mimo provozní dobu) a libovolný den, i zpětně.
+  const hours = hoursRange(0, 24);
   const isEdit = !!reservationId;
 
   const set = <K extends keyof ReservationFormValues>(k: K, val: ReservationFormValues[K]) => setV((x) => ({ ...x, [k]: val }));

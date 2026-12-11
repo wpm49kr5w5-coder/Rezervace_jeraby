@@ -105,6 +105,23 @@ const tomorrow = (await q("select to_char((now() at time zone 'Europe/Prague')::
 const avail = await (await page.request.get(`${BASE}/api/availability?from=${tomorrow}&to=${tomorrow}`)).json();
 check("Zrušený termín je uvolněn ve veřejné dostupnosti", !avail.items.some((i) => i.crane_id === 2));
 
+// ---- zpětná rezervace administrátorem (mimo provozní dobu) ----
+const lastWeek = (await q("select to_char((now() at time zone 'Europe/Prague')::date - 7, 'YYYY-MM-DD') d"))[0].d;
+await page.goto(`${BASE}/admin/rezervace/nova?datum=${lastWeek}`);
+await page.waitForLoadState("networkidle");
+await page.locator("#f-start").selectOption("3");
+await page.locator("#f-end").selectOption("5");
+await page.locator("#f-company").fill("Zpětná Firma s.r.o.");
+await page.waitForSelector("text=Navrhnout novou firmu");
+await page.getByText("Navrhnout novou firmu").click();
+await page.locator("#f-person").fill("Zpětný Test");
+await page.locator("#f-phone").fill("+420777000111");
+await page.locator("#f-email").fill("zpetne@example.cz");
+await page.getByRole("button", { name: /Vytvořit rezervaci/ }).click();
+await page.waitForTimeout(2000);
+const back = await q("select status from reservations where date = $1 and start_time = '03:00'", [lastWeek]);
+check("Administrátor vytvoří rezervaci zpětně a mimo provozní dobu", back.length === 1 && back[0].status === "approved");
+
 // ---- kalendář: blokace a ruční rezervace ----
 await page.goto(`${BASE}/admin/kalendar`);
 await page.waitForLoadState("networkidle");
