@@ -229,7 +229,7 @@ export function ReservationCalendar({
         .filter((it) => craneFilter === "all" || it.crane_id === craneFilter)
         .map((it, i) => {
           const c = SLOT_COLORS[it.kind];
-          const label = isAdmin && it.title ? it.title : SLOT_LABELS[it.kind];
+          const label = it.title || SLOT_LABELS[it.kind];
           return {
             id: `${it.kind}-${it.id ?? i}`,
             start: `${it.date}T${String(it.start_hour).padStart(2, "0")}:00:00`,
@@ -240,7 +240,7 @@ export function ReservationCalendar({
             extendedProps: { item: it },
           };
         }),
-    [items, craneFilter, isAdmin, cranes],
+    [items, craneFilter, cranes],
   );
 
   const onFcSelect = (info: DateSelectInfo) => {

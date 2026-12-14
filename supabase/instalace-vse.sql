@@ -994,10 +994,12 @@ end;
 $$;
 
 -- ---------------------------------------------------------------------
--- VEŘEJNÉ: dostupnost (pouze časy a typ obsazení – žádné osobní údaje)
+-- VEŘEJNÉ: dostupnost (časy, typ obsazení a název firmy – žádné kontaktní údaje)
 -- ---------------------------------------------------------------------
-create or replace function public.get_public_availability(p_from date, p_to date)
-returns table (crane_id integer, date date, start_hour integer, end_hour integer, kind text)
+drop function if exists public.get_public_availability(date, date);
+
+create function public.get_public_availability(p_from date, p_to date)
+returns table (crane_id integer, date date, start_hour integer, end_hour integer, kind text, title text)
 language plpgsql
 stable
 security definer
@@ -1011,15 +1013,21 @@ begin
     select r.crane_id, r.date,
            extract(hour from r.start_time)::int,
            case when r.end_time = time '24:00' then 24 else extract(hour from r.end_time)::int end,
-           r.status::text
+           r.status::text,
+           case
+             when r.status = 'approved' then coalesce(co.name, r.company_name)
+             when co.id is not null then co.name
+           end
     from public.reservations r
     join public.cranes c on c.id = r.crane_id and c.active
+    left join public.companies co on co.id = r.company_id
     where r.date between p_from and p_to and r.status in ('pending', 'approved')
     union all
     select b.crane_id, b.date,
            extract(hour from b.start_time)::int,
            case when b.end_time = time '24:00' then 24 else extract(hour from b.end_time)::int end,
-           'blocked'
+           'blocked',
+           null::text
     from public.blocked_slots b
     join public.cranes c on c.id = b.crane_id and c.active
     where b.date between p_from and p_to;

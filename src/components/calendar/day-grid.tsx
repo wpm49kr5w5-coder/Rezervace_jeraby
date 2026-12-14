@@ -113,7 +113,7 @@ export function DayGrid({
                   const label =
                     selected
                       ? "Vybráno"
-                      : isAdmin && s.item?.title
+                      : s.item?.title
                         ? s.item.title
                         : columns.length > 2
                           ? SHORT_LABELS[s.kind]
@@ -128,7 +128,7 @@ export function DayGrid({
                         else if (s.item && onItemClick) onItemClick(s.item);
                       }}
                       aria-pressed={selected || undefined}
-                      aria-label={`${crane.name}, ${rangeLabel(hour, hour + 1)}: ${selected ? "Vybráno" : isAdmin && s.item?.title ? s.item.title : SLOT_LABELS[s.kind]}`}
+                      aria-label={`${crane.name}, ${rangeLabel(hour, hour + 1)}: ${selected ? "Vybráno" : s.item?.title ? `${SLOT_LABELS[s.kind]} – ${s.item.title}` : SLOT_LABELS[s.kind]}`}
                       className={cn(
                         "flex min-h-12 items-center justify-center border-l-4 px-1.5 text-center text-xs font-bold leading-tight transition sm:text-sm",
                         clickable && "cursor-pointer hover:brightness-95",

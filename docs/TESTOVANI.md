@@ -54,7 +54,7 @@ Snímky obrazovky se ukládají do `/tmp/shots` (proměnná `SHOT_DIR`).
 | 19 | Odeslání e-mailů | Unit šablony a předměty · E2E zápis do `email_logs`, opakované odeslání |
 | 20 | Zobrazení na mobilu | E2E 390 px: výchozí denní pohled, bez přetečení, dotykové prvky ≥ 44 px |
 | 21 | Nepřihlášený do administrace | DB „21." (RLS) · E2E přesměrování a 401 z API |
-| 22 | Ochrana interních údajů | DB „22." + veřejná dostupnost bez osobních údajů · E2E kalendář bez firem a kontaktů |
+| 22 | Ochrana interních údajů | DB „22." + veřejná dostupnost bez kontaktních údajů · E2E kalendář s názvy firem, bez kontaktů |
 
 Navíc: idempotence (dvojí odeslání), minulost a horizont rezervace, přechody stavů, úprava rezervace
 s kontrolou kolizí, audit, rate limiting, odmítnutí účtu bez role admin, duplicitní firmy, DST.

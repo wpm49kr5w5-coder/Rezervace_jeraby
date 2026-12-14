@@ -165,7 +165,9 @@ describe("Schvalování", () => {
     expect(s).toMatchObject({ status: "approved", previous_status: "pending" });
     await expectDbError(asService((c) => publicReserve(c, { date: D, start: 9, end: 10 })), "SLOT_UNAVAILABLE");
     const av = await availability(D, D);
-    expect(av).toEqual([{ crane_id: 1, date: expect.anything(), start_hour: 8, end_hour: 10, kind: "approved" }]);
+    expect(av).toEqual([
+      { crane_id: 1, date: expect.anything(), start_hour: 8, end_hour: 10, kind: "approved", title: "Stavby Novák s.r.o." },
+    ]);
   });
 
   it("12.+14. zamítnutí uvolní všechny hodinové sloty", async () => {
@@ -332,13 +334,26 @@ describe("Zabezpečení (RLS a oprávnění)", () => {
     await expectDbError(asAnon((c) => c.query("select public.admin_dashboard_stats()")), "permission denied");
   });
 
-  it("veřejná dostupnost neobsahuje žádné osobní údaje", async () => {
+  it("veřejná dostupnost neobsahuje kontaktní údaje ani neověřený název firmy", async () => {
     await asService((c) => publicReserve(c, { date: D, start: 8, end: 9, note: "tajná poznámka" }));
     const av = await availability(D, D);
-    expect(Object.keys(av[0]).sort()).toEqual(["crane_id", "date", "end_hour", "kind", "start_hour"]);
+    expect(Object.keys(av[0]).sort()).toEqual(["crane_id", "date", "end_hour", "kind", "start_hour", "title"]);
+    // čekající rezervace nové (neschválené) firmy – název se veřejně nezobrazí
+    expect(av[0].title).toBeNull();
     expect(JSON.stringify(av)).not.toMatch(/Novák|example\.cz|tajná|777/);
     const settings = await asAnon((c) => c.query("select public.get_public_settings() s").then((r) => r.rows[0].s));
     expect(settings).not.toHaveProperty("admin_email");
+  });
+
+  it("veřejná dostupnost: čekající rezervace firmy z adresáře ukazuje název firmy, blokace ne", async () => {
+    const co = await pool.query("insert into companies (name) values ('Jeřáby Brno a.s.') returning id");
+    await asService((c) => publicReserve(c, { date: D, start: 8, end: 9, companyId: co.rows[0].id }));
+    await asAdmin((c) => c.query("select public.admin_block_slots(array[1], $1, $1, 12, 13, 'Interní důvod', 'manual')", [D]));
+    const av = await availability(D, D);
+    expect(av.map((x) => [x.kind, x.title])).toEqual([
+      ["pending", "Jeřáby Brno a.s."],
+      ["blocked", null],
+    ]);
   });
 
   it("admin vidí data a operace se zapisují do auditu", async () => {
