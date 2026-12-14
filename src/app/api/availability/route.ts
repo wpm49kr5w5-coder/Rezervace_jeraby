@@ -4,7 +4,7 @@ import { diffDays, isIsoDate } from "@/lib/time";
 
 export const dynamic = "force-dynamic";
 
-/** Veřejná dostupnost – jen časy a typ obsazení, žádné osobní údaje. */
+/** Veřejná dostupnost – časy, typ obsazení a název firmy u rezervace; žádné kontaktní údaje. */
 export async function GET(req: NextRequest) {
   const from = req.nextUrl.searchParams.get("from") ?? "";
   const to = req.nextUrl.searchParams.get("to") ?? "";

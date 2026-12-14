@@ -47,9 +47,10 @@ await page.getByRole("button", { name: "Další" }).click();
 await page.waitForTimeout(800);
 await page.screenshot({ path: `${OUT}/04-kalendar-den.png`, fullPage: true });
 
-// veřejný kalendář nesmí obsahovat názvy firem ani kontakty
+// veřejný kalendář ukazuje u obsazených časů název firmy, ale žádné kontakty
 const html = await page.content();
-check("Veřejný kalendář neobsahuje názvy firem ani kontakty", !/Novák|Dvořák|novak@|777111222/.test(html));
+check("Veřejný kalendář ukazuje název firmy u rezervace", html.includes("Stavby Novák s.r.o.") && html.includes("Montáže Dvořák a.s."));
+check("Veřejný kalendář neobsahuje kontaktní údaje", !/Jan Novák|Petr Dvořák|novak@|777111222/.test(html));
 
 // obsazený slot nelze vybrat
 const busy = page.getByRole("button", { name: "Jeřáb 1, 08:00–09:00: Obsazeno" });

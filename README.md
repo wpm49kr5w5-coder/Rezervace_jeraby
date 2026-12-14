@@ -13,7 +13,7 @@ shadcn/ui (Radix) · FullCalendar 7 · Supabase (PostgreSQL, Auth, RLS) · Resen
 | Oblast | Co umí |
 | --- | --- |
 | Veřejný web | Úvod s přehledem jeřábů a dnešní dostupnosti, provozní doba, kontakty (editovatelné), tlačítko REZERVOVAT JEŘÁB |
-| Kalendář | Měsíc / týden / den, přepínání jeřábů i všechny 4 najednou, barvy: zelená volno, oranžová čeká, červená schváleno, šedá blokováno; veřejnost nevidí žádné osobní údaje |
+| Kalendář | Měsíc / týden / den, přepínání jeřábů i všechny 4 najednou, barvy: zelená volno, oranžová čeká, červená schváleno, šedá blokováno; veřejnost u obsazených časů vidí název firmy, ale žádné kontaktní údaje |
 | Rezervace | 1–16 po sobě jdoucích hodinových slotů 06:00–22:00, našeptávač firem, návrh nové firmy, validace, ochrana proti dvojímu odeslání, potvrzení přijetí |
 | Schvalování | Čeká → Schváleno / Zamítnuto / Zrušeno, zpráva zákazníkovi, čekající rezervace blokují termín, zamítnutí a zrušení termín uvolní |
 | Administrace | Dashboard, tabulka rezervací s filtry, detail s úpravou a interní poznámkou, kalendář s ruční rezervací a blokacemi (hodina / den / období / servis), firmy včetně historie a schvalování návrhů, nastavení, audit |

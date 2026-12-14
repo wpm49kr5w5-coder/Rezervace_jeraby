@@ -17,7 +17,7 @@ Prohlížeč ──► Next.js (Vercel)
 ```
 
 - **Veřejnost** nemá přímý přístup k žádné tabulce s daty zákazníků. Čte jen přes
-  `get_public_availability()` (jeřáb, datum, hodiny, typ obsazení) a `get_public_settings()`.
+  `get_public_availability()` (jeřáb, datum, hodiny, typ obsazení, název firmy) a `get_public_settings()`.
 - **Odeslání žádosti** jde přes `/api/reservations` → server zkontroluje vstupy, honeypot, podepsaný
   token, rate limit a zavolá `public_create_reservation()` se secret klíčem. Funkci nemůže zavolat
   nikdo jiný (EXECUTE má jen `service_role`), takže serverové kontroly nelze obejít.
